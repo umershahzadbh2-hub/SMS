@@ -1,0 +1,54 @@
+name: Build Windows exe
+
+# Runs on GitHub's free Windows cloud machine -- trigger it from your phone
+# by pushing to the repo, or from the Actions tab > "Build Windows exe" > "Run workflow".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-desktop.txt
+          pip install nuitka
+
+      - name: Build exe with Nuitka
+        run: |
+          python -m nuitka `
+            --onefile `
+            --standalone `
+            --assume-yes-for-downloads `
+            --windows-console-mode=disable `
+            --include-package=django `
+            --include-package=PIL `
+            --include-package=waitress `
+            --include-package=whitenoise `
+            --include-package=core `
+            --include-package=academics `
+            --include-package=students `
+            --include-package=fees `
+            --include-package=exams `
+            --include-package=config `
+            --include-package-data=django `
+            --include-data-dir=templates=templates `
+            --include-data-dir=static=static `
+            --output-dir=dist `
+            --output-filename=SchoolManagementSystem.exe `
+            desktop_app/launcher.py
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: SchoolManagementSystem
+          path: dist/SchoolManagementSystem.exe

@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Assign Fee{% endblock %}
+{% block extra_head %}<style>
+  .assign-note { display: flex; gap: .6rem; align-items: flex-start; padding: .7rem .9rem; margin-bottom: 1.1rem; background: rgba(var(--brand-rgb, 30,79,163), .07); border: 1px solid rgba(var(--brand-rgb, 30,79,163), .18); border-radius: .6rem; color: var(--text, #1f2a3d); font-size: .85rem; line-height: 1.45; }
+  .assign-note > i { color: var(--brand, #1e4fa3); margin-top: .1rem; }
+  .form-card .form-label { font-weight: 600; font-size: .85rem; }
+  .stu-picker .form-control { font-size: 1rem; }
+  .stu-picker .input-group-text { background: var(--bg, #f3f6fb); color: var(--muted, #6b778c); }
+  .stu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  @media (max-width: 767.98px) { .stu-grid { grid-template-columns: 1fr; } }
+  .stu-chip { display: none; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .85rem; margin-bottom: .6rem; border: 1px solid rgba(var(--brand-rgb, 30,79,163), .35); background: rgba(var(--brand-rgb, 30,79,163), .08); border-radius: .6rem; }
+  .stu-chip.show { display: flex; }
+  .stu-chip small { display: block; color: var(--muted, #6b778c); }
+  .stu-list { display: none; margin-top: .6rem; max-height: 280px; overflow-y: auto; background: var(--surface, #fff); border: 1px solid var(--border, #e3e8f0); border-radius: .6rem; box-shadow: 0 8px 24px rgba(16,32,64,.08); }
+  .stu-list.open { display: block; }
+  .stu-head { padding: .45rem .85rem; font-size: .75rem; color: var(--muted, #6b778c); background: var(--bg, #f3f6fb); border-bottom: 1px solid var(--border, #e3e8f0); position: sticky; top: 0; }
+  .stu-item { padding: .6rem .85rem; cursor: pointer; border-bottom: 1px solid var(--border, #e3e8f0); }
+  .stu-item:last-child { border-bottom: 0; }
+  .stu-item:hover, .stu-item.active { background: rgba(var(--brand-rgb, 30,79,163), .09); }
+  .stu-item small { display: block; color: var(--muted, #6b778c); }
+  .stu-empty { padding: .8rem .85rem; color: var(--muted, #6b778c); }
+  .as-card .card-header { display:flex; align-items:center; gap:.6rem; font-weight:700; }
+  .as-num { width:26px; height:26px; flex:none; border-radius:50%; background:var(--brand); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; }
+  .as-bar { position:sticky; bottom:0; z-index:5; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.75rem; padding:.9rem 1.1rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg),var(--brand)); border-top:4px solid var(--accent); }
+  .as-bar span { display:block; font-size:.8rem; opacity:.8; }
+  .as-bar .btn-outline-light { border-color:rgba(255,255,255,.6); }
+  #assignTotal { display:block; font-size:1.6rem; font-variant-numeric:tabular-nums; }
+</style>{% endblock %}
+{% block content %}
+{% url 'fee_list' as list_url %}
+{% include "partials/_page_header.html" with title="Assign Fee" icon="bi-plus-circle" s1_url=list_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+<form method="post" novalidate>{% csrf_token %}
+  <div class="assign-note"><i class="bi bi-info-circle"></i><div>Leave the student empty to charge every active student of the class. A fee already assigned in this session is skipped, and one-time fees (Admission, Registration) are skipped if ever assigned.</div></div>
+  {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> {{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="card mb-3 form-card as-card"><div class="card-header"><span class="as-num">1</span> Class and session</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.school_class col="col-12 col-md-4" only %}
+    {% include "partials/_field.html" with field=form.session col="col-6 col-md-4" only %}
+    {% include "partials/_field.html" with field=form.due_date col="col-6 col-md-4" only %}
+  </div></div></div>
+
+  <div class="card mb-3 form-card as-card"><div class="card-header"><span class="as-num">2</span> Student <span class="text-muted fw-normal">(optional)</span></div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.student col="col-12" only %}
+  </div></div></div>
+
+  <div class="card mb-3 as-card"><div class="card-header"><span class="as-num">3</span> Fee amounts</div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Fee type</th><th class="col-amount">Amount ({{ CURRENCY }})</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr data-ft="{{ row.fee_type.pk }}" data-fine="{% if row.fee_type.is_fine %}1{% else %}0{% endif %}" data-once="{% if row.fee_type.is_one_time %}1{% else %}0{% endif %}">
+          <td><span class="fw-semibold">{{ row.fee_type.name }}</span>{% if row.fee_type.is_fine %} <span class="badge text-bg-warning">Fine</span>{% endif %}{% if row.fee_type.is_one_time %} <span class="badge text-bg-info">One-time</span>{% endif %}
+            <div class="ft-note small mt-1"></div></td>
+          <td><input type="text" inputmode="decimal" name="amount_{{ row.fee_type.pk }}" value="{{ row.amount }}" class="form-control {% if row.error %}is-invalid{% endif %}" placeholder="0">
+            {% if row.fee_type.default_amount > 0 %}<button type="button" class="btn btn-link btn-sm p-0 use-default" data-amount="{{ row.fee_type.default_amount|floatformat:"-2" }}">Use default ({{ row.fee_type.default_amount|floatformat:"-2" }})</button>{% endif %}
+            {% if row.error %}<div class="invalid-feedback">{{ row.error }}</div>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="2" class="empty-cell">{% url 'fee_type_list' as types_url %}{% include "partials/_empty_state.html" with icon="bi-tags" message="No fee types yet. Add fee types first." button_url=types_url button_label="Add fee types" button_icon="bi-plus-lg" only %}</td></tr>{% endfor %}
+      </tbody>
+
+      </table></div></div>
+
+  <div class="card mb-3 form-card"><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.remarks col="col-12" only %}
+  </div></div></div>
+
+  <div class="as-bar">
+    <div><span>Total per student</span><strong id="assignTotal">{{ CURRENCY }} 0</strong></div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-light" href="{% url 'fee_list' %}">Cancel</a>
+      <button class="btn btn-light fw-bold" type="submit"><i class="bi bi-check-lg"></i> Assign Fees</button>
+    </div>
+  </div>
+</form>
+{{ assign_data|json_script:"assign-data" }}
+{% endblock %}
+{% block extra_js %}
+<script>
+  const data = JSON.parse(document.getElementById("assign-data").textContent);
+  const classSelect = document.getElementById("id_school_class");
+  const studentSelect = document.getElementById("id_student");
+  const sessionSelect = document.getElementById("id_session");
+  const labels = {
+    paid: ["Already paid", "success"],
+    partial: ["Already assigned, partly paid", "warning"],
+    pending: ["Already assigned, not paid yet", "secondary"],
+  };
+
+  // Existing fee state of one student: one-time fees count in every session,
+  // all other fees only inside the selected session.
+  function stateOf(studentId, feeType) {
+    const once = (data.fees.once[studentId] || {})[feeType];
+    if (once) return once;
+    const inSession = data.fees.session[sessionSelect.value] || {};
+    return (inSession[studentId] || {})[feeType];
+  }
+
+  function refresh() {
+    const studentId = studentSelect.value;
+    const classId = classSelect.value;
+    document.querySelectorAll("tr[data-ft]").forEach((row) => {
+      if (row.dataset.fine === "1") return;
+      const feeType = row.dataset.ft;
+      const note = row.querySelector(".ft-note");
+      const amount = row.querySelector("input[type=text]");
+      let html = "";
+      let blocked = false;
+
+      if (studentId) {
+        const state = stateOf(studentId, feeType);
+        if (state) {
+          html = `<span class="badge text-bg-${labels[state][1]}">${labels[state][0]}</span> <span class="text-muted">- will be skipped${row.dataset.once === "1" ? " (one-time fee)" : " in this session"}</span>`;
+          blocked = true;
+        }
+      } else if (classId) {
+        const ids = Object.keys(data.students).filter((id) => String(data.students[id]) === classId);
+        let have = 0, paid = 0;
+        ids.forEach((id) => {
+          const state = stateOf(id, feeType);
+          if (state) { have++; if (state === "paid") paid++; }
+        });
+        if (have) {
+          html = `<span class="badge text-bg-info">Already assigned to ${have} of ${ids.length} students (${paid} paid)</span> <span class="text-muted">- they will be skipped</span>`;
+          blocked = have === ids.length;
+        }
+      }
+      note.innerHTML = html;
+      amount.disabled = blocked;
+      if (blocked) amount.value = "";
+      row.classList.toggle("text-muted", blocked);
+    });
+  }
+
+  document.querySelectorAll(".use-default").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = btn.closest("tr").querySelector("input[type=text]");
+      if (!input.disabled) input.value = btn.dataset.amount;
+    });
+  });
+
+  classSelect.addEventListener("change", refresh);
+  studentSelect.addEventListener("change", refresh);
+  sessionSelect.addEventListener("change", refresh);
+  refresh();
+
+  // ---------- student picker: 3 separate search boxes (the <select> stays as the real field) ----------
+  (function () {
+    const options = Array.from(studentSelect.options).filter((o) => o.value).map((o) => {
+      const m = o.text.match(/^(.*?) - (.*?) \((.*)\)$/);
+      return { id: o.value, name: m ? m[1] : o.text, cls: m ? m[2] : "", adm: m ? m[3] : "", classId: String(data.students[o.value] || ""), father: (data.fathers && data.fathers[o.value]) || "" };
+    });
+    studentSelect.style.display = "none";
+
+    const wrap = document.createElement("div");
+    wrap.className = "stu-picker";
+    wrap.innerHTML = `<div class="stu-chip" id="stuChip"><div><strong id="stuChipName"></strong><small id="stuChipSub"></small></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="stuClear" aria-label="Remove student"><i class="bi bi-x-lg"></i></button></div>
+      <div class="stu-grid">
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span><input type="text" class="form-control" id="qName" placeholder="Student name" autocomplete="off" aria-label="Search by student name"></div>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-people"></i></span><input type="text" class="form-control" id="qFather" placeholder="Father name" autocomplete="off" aria-label="Search by father name"></div>
+        <div class="input-group"><span class="input-group-text"><i class="bi bi-hash"></i></span><input type="text" class="form-control" id="qAdm" placeholder="Admission no." autocomplete="off" aria-label="Search by admission number"></div>
+      </div>
+      <div class="stu-list" id="stuList" role="listbox"></div>
+      <div class="form-text" id="stuHint"></div>`;
+    studentSelect.insertAdjacentElement("afterend", wrap);
+    const boxes = [wrap.querySelector("#qName"), wrap.querySelector("#qFather"), wrap.querySelector("#qAdm")];
+    const list = wrap.querySelector("#stuList");
+    const chip = wrap.querySelector("#stuChip");
+    const hint = wrap.querySelector("#stuHint");
+    let shown = [], active = -1;
+
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const norm = (s) => s.toLowerCase().split(/\s+/).filter(Boolean);
+    const hasText = () => boxes.some((b) => b.value.trim());
+
+    function syncChip() {
+      const cur = options.find((o) => o.id === studentSelect.value);
+      chip.classList.toggle("show", !!cur);
+      if (cur) {
+        wrap.querySelector("#stuChipName").textContent = cur.name;
+        wrap.querySelector("#stuChipSub").textContent = cur.cls + " \u00b7 " + cur.adm + (cur.father ? " \u00b7 Father: " + cur.father : "");
+      }
+      hint.textContent = cur ? "" : "Nothing chosen: fee goes to the whole class. Type in any box to find one student.";
+    }
+
+    // A typed word must match the START of a word (or of the whole text), not the middle:
+    // "ha" finds "Hassan", but not "Shahid". Admission no. also matches from each part ("2026", "0001").
+    function startsWithWord(text, word) {
+      const low = text.toLowerCase();
+      if (low.startsWith(word)) return true;
+      return low.split(/[^a-z0-9\u0600-\u06ff]+/).some((tok) => tok.startsWith(word));
+    }
+
+    function matches() {
+      const [wName, wFather, wAdm] = boxes.map((b) => norm(b.value));
+      const classId = classSelect.value;
+      return options.filter((o) => {
+        if (classId && o.classId !== classId) return false;
+        return wName.every((w) => startsWithWord(o.name, w))
+          && wFather.every((w) => startsWithWord(o.father, w))
+          && wAdm.every((w) => startsWithWord(o.adm, w));
+      }).slice(0, 50);
+    }
+
+    function render() {
+      if (!hasText()) { list.classList.remove("open"); list.innerHTML = ""; return; }
+      shown = matches();
+      const head = `<div class="stu-head">${shown.length} student${shown.length === 1 ? "" : "s"} found${shown.length === 50 ? " (showing first 50)" : ""}</div>`;
+      list.innerHTML = shown.length
+        ? head + shown.map((o) => `<div class="stu-item" data-id="${o.id}" role="option"><strong>${esc(o.name)}</strong><small>${esc(o.cls)} &middot; ${esc(o.adm)}${o.father ? " &middot; Father: " + esc(o.father) : ""}</small></div>`).join("")
+        : `<div class="stu-empty">No student found${classSelect.value ? " in this class" : ""}.</div>`;
+      list.classList.add("open");
+      active = -1;
+    }
+
+    function choose(id) {
+      studentSelect.value = id;
+      const opt = options.find((o) => o.id === id);
+      if (opt && classSelect.value !== opt.classId) classSelect.value = opt.classId; // class follows the student
+      boxes.forEach((b) => { b.value = ""; });
+      list.classList.remove("open");
+      studentSelect.dispatchEvent(new Event("change"));
+      syncChip();
+    }
+
+    function move(step) {
+      const items = list.querySelectorAll(".stu-item");
+      if (!items.length) return;
+      active = (active + step + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === active));
+      items[active].scrollIntoView({ block: "nearest" });
+    }
+
+    boxes.forEach((b) => {
+      b.addEventListener("input", render);
+      b.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+        else if (e.key === "Enter") {
+          if (!hasText()) return;
+          e.preventDefault();
+          const items = list.querySelectorAll(".stu-item");
+          const el = active >= 0 ? items[active] : (items.length === 1 ? items[0] : null);
+          if (el) choose(el.dataset.id);
+        } else if (e.key === "Escape") { list.classList.remove("open"); }
+      });
+    });
+    list.addEventListener("click", (e) => { const el = e.target.closest(".stu-item"); if (el) choose(el.dataset.id); });
+    wrap.querySelector("#stuClear").addEventListener("click", () => choose(""));
+    classSelect.addEventListener("change", () => {
+      const cur = options.find((o) => o.id === studentSelect.value);
+      if (cur && cur.classId !== classSelect.value) { studentSelect.value = ""; studentSelect.dispatchEvent(new Event("change")); }
+      syncChip(); render();
+    });
+    syncChip();
+  })();
+
+  // ---------- live total of the amounts entered ----------
+  (function () {
+    const out = document.getElementById("assignTotal");
+    const cur = "{{ CURRENCY|escapejs }}";
+    function calc() {
+      let sum = 0;
+      document.querySelectorAll("tr[data-ft] input[type=text]").forEach((i) => {
+        const v = parseFloat(i.value);
+        if (!i.disabled && isFinite(v) && v > 0) sum += v;
+      });
+      out.textContent = cur + " " + sum.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
+    document.addEventListener("input", (e) => { if (e.target.closest("tr[data-ft]")) calc(); });
+    document.addEventListener("click", (e) => { if (e.target.closest(".use-default")) setTimeout(calc, 0); });
+    classSelect.addEventListener("change", () => setTimeout(calc, 0));
+    studentSelect.addEventListener("change", () => setTimeout(calc, 0));
+    sessionSelect.addEventListener("change", () => setTimeout(calc, 0));
+    calc();
+  })();
+</script>
+{% endblock %}

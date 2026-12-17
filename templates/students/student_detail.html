@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block content %}
+{% url 'fee_assign' as assign_base %}
+{% with pk=student.pk|stringformat:"d" %}{% with assign_url=assign_base|add:"?student="|add:pk %}
+{% url 'student_edit' student.pk as edit_url %}
+{% url 'student_delete' student.pk as delete_url %}
+{% include "partials/_page_header.html" with title=student.name subtitle=student.admission_no subtitle2=student.school_class primary_url=assign_url primary_label="Add Fee" primary_icon="bi-cash-coin" edit_url=edit_url delete_url=delete_url only %}
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card profile-card">
+    <div class="profile-top">
+      {% include "partials/_avatar.html" with student=student size="lg" only %}
+      <h4>{{ student.name }}</h4>
+      <div class="text-muted small">{{ student.admission_no }}</div>
+      <div class="profile-badges">
+        {% include "partials/_student_status.html" with status=student.status label=student.get_status_display only %}
+        {% include "partials/_gender_badge.html" with gender=student.gender only %}
+      </div>
+    </div>
+    <dl class="info-list">
+      <div><dt>Class</dt><dd><a href="{% url 'class_detail' student.school_class_id %}">{{ student.school_class }}</a></dd></div>
+      <div><dt>Admission Date</dt><dd>{{ student.admission_date|date:"d M Y" }}</dd></div>
+      <div><dt>Father</dt><dd>{{ student.father_name }}</dd></div>
+      <div><dt>Date of Birth</dt><dd>{{ student.date_of_birth|date:"d M Y"|default:"-" }}</dd></div>
+      <div><dt>Parent's Phone</dt><dd>{{ student.phone|default:"-" }}</dd></div>
+      <div><dt>Address</dt><dd>{{ student.address|default:"-" }}</dd></div>
+    </dl>
+  </div></div>
+
+  <div class="col-lg-8">
+    <div class="row g-2 mb-3">
+      <div class="col-4"><div class="sum-tile"><div class="lbl">Charged</div><div class="val">{{ CURRENCY }} {{ fee_totals.amount|money }}</div></div></div>
+      <div class="col-4"><div class="sum-tile"><div class="lbl">Received</div><div class="val val-paid">{{ CURRENCY }} {{ fee_totals.paid|money }}</div></div></div>
+      <div class="col-4"><div class="sum-tile"><div class="lbl">Balance</div><div class="val val-due">{{ CURRENCY }} {{ fee_totals.balance|money }}</div></div></div>
+    </div>
+
+    <div class="card mb-3"><div class="card-header">Fees</div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Fee</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for f in fees %}
+          <tr><td><a href="{% url 'fee_detail' f.pk %}">{{ f.fee_type }}</a>{% if f.remarks %}<div class="small text-muted">{{ f.remarks }}</div>{% endif %}</td>
+            <td class="text-end">{{ f.amount|money }}</td><td class="text-end">{{ f.paid_amount|money }}</td><td class="text-end">{{ f.balance|money }}</td>
+            <td>{% include "partials/_fee_status.html" with status=f.status only %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-cash-coin" message="No fees assigned." button_url=assign_url button_label="Add Fee" button_icon="bi-plus-lg" only %}</td></tr>{% endfor %}
+        </tbody>
+        {% if fees %}<tfoot><tr class="fw-semibold"><td>Total ({{ CURRENCY }})</td><td class="text-end">{{ fee_totals.amount|money }}</td><td class="text-end">{{ fee_totals.paid|money }}</td><td class="text-end">{{ fee_totals.balance|money }}</td><td></td></tr></tfoot>{% endif %}
+      </table></div></div>
+
+    <div class="card"><div class="card-header">Result Cards</div>
+      <ul class="list-group list-group-flush">
+      {% for e in exams %}
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2"><span>{{ e.name }} <span class="text-muted small">({{ e.school_class }})</span></span>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'result_card' e.pk student.pk %}"><i class="bi bi-file-earmark-text"></i> View</a></li>
+      {% empty %}<li class="list-group-item p-0">{% include "partials/_empty_state.html" with icon="bi-journal-text" message="No results yet." only %}</li>{% endfor %}
+      </ul></div>
+  </div>
+</div>
+{% endwith %}{% endwith %}
+{% endblock %}

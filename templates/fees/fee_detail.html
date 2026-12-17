@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}{{ fee.fee_type }} - {{ fee.student.name }}{% endblock %}
+{% block content %}
+{% url 'student_fees' fee.student_id as fees_base %}
+{% url 'fee_edit' fee.pk as edit_url %}
+{% url 'fee_delete' fee.pk as delete_url %}
+{% if fee.session_id %}{% with sid=fee.session_id|stringformat:"d" %}{% with fees_url=fees_base|add:"?session="|add:sid %}
+  {% include "partials/_page_header.html" with title=fee.fee_type icon="bi-receipt" subtitle=fee.student.name subtitle2=fee.student.admission_no s1_url=fees_url s1_label="All fees" s1_icon="bi-list-ul" edit_url=edit_url delete_url=delete_url only %}
+{% endwith %}{% endwith %}{% else %}
+  {% include "partials/_page_header.html" with title=fee.fee_type icon="bi-receipt" subtitle=fee.student.name subtitle2=fee.student.admission_no s1_url=fees_base s1_label="All fees" s1_icon="bi-list-ul" edit_url=edit_url delete_url=delete_url only %}
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">Fee details {% include "partials/_fee_status.html" with status=fee.status only %}</div>
+      <dl class="info-list pt-2">
+        <div><dt>Student</dt><dd><a href="{% url 'student_detail' fee.student_id %}">{{ fee.student.name }}</a> ({{ fee.student.admission_no }})</dd></div>
+        <div><dt>Class</dt><dd>{{ fee.student.school_class }}</dd></div>
+        <div><dt>Session</dt><dd>{{ fee.session|default:"-" }}</dd></div>
+        <div><dt>Amount</dt><dd>{{ CURRENCY }} {{ fee.amount|money }}</dd></div>
+        <div><dt>Paid</dt><dd class="val-paid">{{ CURRENCY }} {{ fee.paid_amount|money }}</dd></div>
+        <div><dt>Balance</dt><dd class="val-due fw-bold">{{ CURRENCY }} {{ fee.balance|money }}</dd></div>
+        <div><dt>Due Date</dt><dd>{{ fee.due_date|date:"d M Y"|default:"-" }}</dd></div>
+        {% if fee.remarks %}<div><dt>Remarks</dt><dd>{{ fee.remarks }}</dd></div>{% endif %}
+      </dl></div>
+
+    {% if fee.balance > 0 %}
+    <div class="card"><div class="card-header">Receive Payment</div><div class="card-body">
+      <form method="post" novalidate>{% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="col-md-{% if field.name == 'remarks' %}12{% else %}6{% endif %}{% if field.errors %} has-error{% endif %}">
+              <label class="form-label">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>{{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% for error in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+        <button class="btn btn-success mt-3" type="submit"><i class="bi bi-receipt"></i> Receive &amp; Print Receipt</button>
+      </form></div></div>
+    {% else %}<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> This fee is fully paid.</div>{% endif %}
+  </div>
+
+  <div class="col-lg-6"><div class="card"><div class="card-header">Payments</div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Receipt</th><th>Date</th><th class="text-end">Amount</th><th></th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr><td><a href="{% url 'receipt' p.pk %}">{{ p.receipt_no }}</a></td><td>{{ p.paid_on|date:"d M Y" }}</td>
+          <td class="text-end">{{ p.amount|money }}</td>
+          <td class="text-end"><a class="text-danger" href="{% url 'payment_delete' p.pk %}" title="Delete payment"><i class="bi bi-trash"></i></a></td></tr>
+      {% empty %}<tr><td colspan="4" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-receipt" message="No payments yet." only %}</td></tr>{% endfor %}
+      </tbody></table></div></div></div>
+</div>
+{% endblock %}

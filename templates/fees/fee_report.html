@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Fee Report{% endblock %}
+{% block extra_head %}<style>
+  .rp-sum { display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem 2.5rem; padding:1.2rem 1.4rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg),var(--brand)); border-bottom:4px solid var(--accent); }
+  .rp-sum span { display:block; font-size:.82rem; opacity:.85; }
+  .rp-sum strong { font-size:1.8rem; font-variant-numeric:tabular-nums; }
+  .rp-quick { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.8rem; }
+  .rp-row { padding:.65rem 1rem; border-bottom:1px solid var(--border); }
+  .rp-row:last-child { border-bottom:0; }
+  .rp-line { display:flex; justify-content:space-between; gap:1rem; margin-bottom:.35rem; font-variant-numeric:tabular-nums; }
+  .rp-bar { height:7px; border-radius:7px; background:var(--bg); overflow:hidden; }
+  .rp-bar i { display:block; height:100%; background:var(--accent); }
+  @media print { .rp-sum { background:none; color:#000; border:1px solid #999; } .rp-bar { display:none; } }
+</style>{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title="Fee Report" icon="bi-graph-up" show_print=True only %}
+<form method="get" class="card filter-card mb-3 no-print"><div class="card-body"><div class="rp-quick">
+  <a class="btn btn-sm btn-outline-primary" href="?from={{ today|date:'Y-m-d' }}&to={{ today|date:'Y-m-d' }}&session={{ selected_session }}">Today</a>
+  <a class="btn btn-sm btn-outline-primary" href="?from={{ today|date:'Y-m' }}-01&to={{ today|date:'Y-m-d' }}&session={{ selected_session }}">This month</a>
+  <a class="btn btn-sm btn-outline-primary" href="?from={{ today|date:'Y' }}-01-01&to={{ today|date:'Y-m-d' }}&session={{ selected_session }}">This year</a>
+</div><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label">From</label><input type="date" class="form-control" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label">To</label><input type="date" class="form-control" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div class="col-12 col-md-3"><label class="form-label">Session</label><select class="form-select" name="session"><option value="all" {% if selected_session == 'all' %}selected{% endif %}>All sessions</option>
+    {% for s in sessions %}<option value="{{ s.pk }}" {% if selected_session == s.pk|stringformat:"d" %}selected{% endif %}>{{ s }}{% if s.is_current %} (current){% endif %}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit">Show</button></div>
+</div></div></form>
+
+<div class="rp-sum">
+  <div><span>Collected {{ start|date:"d M Y" }} to {{ end|date:"d M Y" }}{% if session_label %} (session {{ session_label }}){% endif %}</span><strong>{{ CURRENCY }} {{ total|money }}</strong></div>
+  <div><span>Pending ({% if session_label %}session {{ session_label }}{% else %}all sessions{% endif %})</span><strong>{{ CURRENCY }} {{ pending_total|money }}</strong></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="card h-100"><div class="card-header">Collected by fee type</div>
+    {% for r in by_type %}<div class="rp-row"><div class="rp-line"><span>{{ r.student_fee__fee_type__name }} <small class="text-muted">({{ r.count }})</small></span><strong>{{ r.total|money }}</strong></div><div class="rp-bar"><i style="width:{% widthratio r.total total 100 %}%"></i></div></div>
+    {% empty %}{% include "partials/_empty_state.html" with icon="bi-inbox" message="No payments in this period." only %}{% endfor %}
+  </div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-header">Collected by class</div>
+    {% for r in by_class %}<div class="rp-row"><div class="rp-line"><span>{{ r.student_fee__student__school_class__name }}{% if r.student_fee__student__school_class__section %} ({{ r.student_fee__student__school_class__section }}){% endif %} <small class="text-muted">({{ r.count }})</small></span><strong>{{ r.total|money }}</strong></div><div class="rp-bar"><i style="width:{% widthratio r.total total 100 %}%"></i></div></div>
+    {% empty %}{% include "partials/_empty_state.html" with icon="bi-inbox" message="No payments in this period." only %}{% endfor %}
+  </div></div>
+</div>
+
+<div class="card mb-3"><div class="card-header">Pending fees by class</div>
+  {% for school_class, amount in pending_rows %}<div class="rp-row"><div class="rp-line"><span>{{ school_class }}</span><strong>{{ amount|money }}</strong></div><div class="rp-bar"><i style="width:{% widthratio amount pending_total 100 %}%"></i></div></div>
+    {% empty %}{% include "partials/_empty_state.html" with icon="bi-check2-circle" message="Nothing pending." only %}{% endfor %}
+</div>
+
+<form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
+  <input type="hidden" name="from" value="{{ start|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ end|date:'Y-m-d' }}"><input type="hidden" name="session" value="{{ selected_session }}">
+  {% include "partials/_student_search.html" %}
+</div></div></form>
+<div data-live-results>
+<div class="card"><div class="card-header">Payments</div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Date</th><th>Receipt</th><th>Student</th><th>Class</th><th>Fee</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>
+    {% for p in page %}
+      <tr><td>{{ p.paid_on|date:"d M Y" }}</td><td><a href="{% url 'receipt' p.pk %}">{{ p.receipt_no }}</a></td>
+        <td>{{ p.student_fee.student.name }}</td><td>{{ p.student_fee.student.school_class }}</td><td>{{ p.student_fee.fee_type }}</td><td class="text-end">{{ p.amount|money }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-receipt" message="No payments." only %}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+{% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

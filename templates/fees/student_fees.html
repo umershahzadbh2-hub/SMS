@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Fees - {{ student.name }}{% endblock %}
+{% block content %}
+{% url 'fee_assign' as assign_base %}
+{% with pk=student.pk|stringformat:"d" %}{% with assign_url=assign_base|add:"?student="|add:pk %}
+{% url 'fee_list' as list_url %}{% url 'student_receive' student.pk as receive_url %}
+{% include "partials/_page_header.html" with title=student.name subtitle=student.admission_no subtitle2=student.school_class primary_url=assign_url primary_label="Assign Fee" primary_icon="bi-plus-lg" s2_url=receive_url s2_label="Receive All" s2_icon="bi-cash-coin" s1_url=list_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+
+{% if sessions|length > 1 %}
+<ul class="nav nav-pills mb-3 no-print">
+  {% for s in sessions %}<li class="nav-item"><a class="nav-link {% if s == selected %}active{% endif %}" href="?session={{ s.pk }}">{{ s }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+
+<div class="row g-2 g-md-3 mb-3">
+  <div class="col-4"><div class="sum-tile"><div class="lbl">Charged</div><div class="val">{{ CURRENCY }} {{ totals.amount|money }}</div></div></div>
+  <div class="col-4"><div class="sum-tile"><div class="lbl">Received</div><div class="val val-paid">{{ CURRENCY }} {{ totals.paid|money }}</div></div></div>
+  <div class="col-4"><div class="sum-tile"><div class="lbl">Balance</div><div class="val val-due">{{ CURRENCY }} {{ totals.balance|money }}</div></div></div>
+</div>
+
+<div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span>Fees{% if selected %} - session {{ selected }}{% endif %}</span>{% if fees %}<a class="btn btn-sm btn-outline-secondary no-print" href="{% url 'fee_vouchers' %}?student={{ student.pk }}&session={% if selected %}{{ selected.pk }}{% else %}all{% endif %}"><i class="bi bi-file-earmark-text"></i> Fee voucher</a>{% endif %}</div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Fee</th><th>Due</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for f in fees %}
+      <tr>
+        <td><a class="text-decoration-none" href="{% url 'fee_detail' f.pk %}">{{ f.fee_type }}</a>{% if f.remarks %}<div class="small text-muted">{{ f.remarks }}</div>{% endif %}</td>
+        <td>{{ f.due_date|date:"d M Y"|default:"-" }}</td>
+        <td class="text-end">{{ f.amount|money }}</td><td class="text-end">{{ f.paid_amount|money }}</td><td class="text-end">{{ f.balance|money }}</td>
+        <td>{% include "partials/_fee_status.html" with status=f.status only %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-cash-coin" message="No fees assigned yet." button_url=assign_url button_label="Assign Fee" button_icon="bi-plus-lg" only %}</td></tr>{% endfor %}
+    </tbody>
+    {% if fees %}<tfoot><tr class="fw-semibold"><td colspan="2">Total</td><td class="text-end">{{ totals.amount|money }}</td><td class="text-end">{{ totals.paid|money }}</td><td class="text-end">{{ totals.balance|money }}</td><td></td></tr></tfoot>{% endif %}
+  </table></div></div>
+{% endwith %}{% endwith %}
+{% endblock %}

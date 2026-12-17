@@ -1,0 +1,400 @@
+{% load ui_tags %}
+{% nav_active 'student_list' 'student_detail' 'student_edit' 'student_delete' 'student_create' as students_on %}
+{% nav_active 'fee_list' 'fee_detail' 'fee_edit' 'fee_delete' 'receipt' 'student_fees' 'student_receive' 'payment_delete' 'fee_assign' 'fee_type_list' 'fee_type_edit' 'fee_type_delete' 'session_list' 'session_delete' 'session_set_current' 'fee_report' 'fee_defaulters' 'fee_vouchers' as fees_on %}
+{% nav_active 'exam_list' 'exam_create' 'exam_detail' 'exam_edit' 'exam_delete' 'marks_entry' 'result_card' 'exam_cards' 'exam_sheet' as exams_on %}
+{% firstof user.get_full_name user.username as display_name %}
+<aside class="sidebar no-print" id="sidebar" aria-label="Main navigation">
+
+  <a href="{% url 'dashboard' %}" class="sidebar-brand" title="{{ SCHOOL_NAME }}">
+    {% if SCHOOL_LOGO %}<div class="brand-icon-wrap has-logo"><img src="{{ SCHOOL_LOGO }}" alt="" class="brand-logo"></div>{% else %}<div class="brand-icon-wrap"><span class="brand-monogram">{{ SCHOOL_NAME|first|upper }}</span></div>{% endif %}
+    <h4>{{ SCHOOL_NAME }}</h4>
+    <small>School Management</small>
+  </a>
+
+  <div class="sidebar-user">
+    <div class="user-avatar is-online">{{ display_name|first|upper }}</div>
+    <div class="user-info">
+      <strong>{{ display_name|title }}</strong>
+      <div class="user-role-badge">
+        {% if user.is_superuser %}<span class="role-badge admin"><i class="bi bi-shield-check"></i> Administrator</span>{% endif %}
+        {% for g in user.groups.all %}<span class="role-badge staff"><i class="bi bi-person"></i> {{ g.name }}</span>{% endfor %}
+        {% if not user.is_superuser and not user.groups.exists %}<span class="role-badge staff"><i class="bi bi-person"></i> Staff</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-search" id="sidebarSearch">
+    <div class="search-wrapper">
+      <i class="bi bi-search search-icon"></i>
+      <input type="text" id="menuSearch" class="search-input" placeholder="Search menu…  (Ctrl K)" autocomplete="off" aria-label="Search menu">
+      <button type="button" class="search-clear" id="searchClear" style="display:none;" aria-label="Clear search"><i class="bi bi-x-circle-fill"></i></button>
+    </div>
+    <div class="search-results" id="searchResults" style="display:none;">
+      <div class="search-header"><i class="bi bi-lightning-charge-fill"></i><span class="search-header-text" id="searchHeaderText"></span></div>
+      <div class="search-list" id="searchList"></div>
+      <div class="search-footer"><kbd>↑</kbd> <kbd>↓</kbd> Navigate • <kbd>Enter</kbd> Open • <kbd>Esc</kbd> Close</div>
+    </div>
+  </div>
+
+  <ul class="sidebar-menu" id="sidebarMenu">
+
+    <li class="menu-group-label" role="presentation">Overview</li>
+    {% if user.is_staff %}<li><a href="{% url 'school_profile' %}" class="{% nav_active 'school_profile' %}"><span class="menu-icon"><i class="bi bi-building-gear"></i></span>School Profile</a></li>{% endif %}
+    <li><a href="{% url 'dashboard' %}" class="{% nav_active 'dashboard' %}"><span class="menu-icon"><i class="bi bi-speedometer2"></i></span>Dashboard</a></li>
+
+    <li class="menu-group-label" role="presentation">Academics</li>
+    <li><a href="{% url 'class_list' %}" class="{% nav_active 'class_list' 'class_create' 'class_detail' 'class_edit' 'class_delete' 'subject_delete' 'promote_students' %}"><span class="menu-icon"><i class="bi bi-building"></i></span>Classes</a></li>
+    <li class="has-submenu">
+      <a href="#studentsSubmenu" data-bs-toggle="collapse" role="button" aria-controls="studentsSubmenu" aria-expanded="{% if students_on %}true{% else %}false{% endif %}">
+        <span class="menu-icon"><i class="bi bi-mortarboard"></i></span>Students<i class="bi bi-chevron-down ms-auto arrow-icon"></i>
+      </a>
+      <ul class="collapse list-unstyled {% if students_on %}show{% endif %}" id="studentsSubmenu" data-bs-parent="#sidebarMenu">
+        <li><a href="{% url 'student_list' %}" class="sub-link {% nav_active 'student_list' 'student_detail' 'student_edit' 'student_delete' %}"><span class="sub-icon"><i class="bi bi-list-ul"></i></span>All Students</a></li>
+        <li><a href="{% url 'student_create' %}" class="sub-link {% nav_active 'student_create' %}"><span class="sub-icon"><i class="bi bi-person-plus"></i></span>New Admission</a></li>
+      </ul>
+    </li>
+
+    <li class="menu-group-label" role="presentation">Finance</li>
+    <li class="has-submenu">
+      <a href="#feesSubmenu" data-bs-toggle="collapse" role="button" aria-controls="feesSubmenu" aria-expanded="{% if fees_on %}true{% else %}false{% endif %}">
+        <span class="menu-icon"><i class="bi bi-cash-stack"></i></span>Fees<i class="bi bi-chevron-down ms-auto arrow-icon"></i>
+      </a>
+      <ul class="collapse list-unstyled {% if fees_on %}show{% endif %}" id="feesSubmenu" data-bs-parent="#sidebarMenu">
+        <li class="menu-section-label" role="presentation">Collection</li>
+        <li><a href="{% url 'fee_list' %}" class="sub-link {% nav_active 'fee_list' 'fee_detail' 'fee_edit' 'fee_delete' 'receipt' 'student_fees' 'student_receive' 'payment_delete' %}"><span class="sub-icon"><i class="bi bi-list-ul"></i></span>Student Fees</a></li>
+        <li><a href="{% url 'fee_assign' %}" class="sub-link {% nav_active 'fee_assign' %}"><span class="sub-icon"><i class="bi bi-plus-circle"></i></span>Assign Fee</a></li>
+        <li><a href="{% url 'fee_vouchers' %}" class="sub-link {% nav_active 'fee_vouchers' %}"><span class="sub-icon"><i class="bi bi-file-earmark-text"></i></span>Fee Vouchers</a></li>
+        <li class="menu-section-label" role="presentation">Setup</li>
+        <li><a href="{% url 'fee_type_list' %}" class="sub-link {% nav_active 'fee_type_list' 'fee_type_edit' 'fee_type_delete' %}"><span class="sub-icon"><i class="bi bi-tags"></i></span>Fee Types</a></li>
+        <li><a href="{% url 'session_list' %}" class="sub-link {% nav_active 'session_list' 'session_delete' %}"><span class="sub-icon"><i class="bi bi-calendar-event"></i></span>Sessions</a></li>
+        <li class="menu-section-label" role="presentation">Reports</li>
+        <li><a href="{% url 'fee_report' %}" class="sub-link {% nav_active 'fee_report' %}"><span class="sub-icon"><i class="bi bi-graph-up"></i></span>Fee Report</a></li>
+        <li><a href="{% url 'fee_defaulters' %}" class="sub-link {% nav_active 'fee_defaulters' %}"><span class="sub-icon"><i class="bi bi-person-exclamation"></i></span>Fee Defaulters</a></li>
+      </ul>
+    </li>
+
+    <li class="menu-group-label" role="presentation">Exams</li>
+    <li class="has-submenu">
+      <a href="#examsSubmenu" data-bs-toggle="collapse" role="button" aria-controls="examsSubmenu" aria-expanded="{% if exams_on %}true{% else %}false{% endif %}">
+        <span class="menu-icon"><i class="bi bi-journal-text"></i></span>Exams &amp; Results<i class="bi bi-chevron-down ms-auto arrow-icon"></i>
+      </a>
+      <ul class="collapse list-unstyled {% if exams_on %}show{% endif %}" id="examsSubmenu" data-bs-parent="#sidebarMenu">
+        <li><a href="{% url 'exam_list' %}" class="sub-link {% nav_active 'exam_list' 'exam_detail' 'exam_edit' 'exam_delete' 'marks_entry' 'result_card' 'exam_cards' 'exam_sheet' %}"><span class="sub-icon"><i class="bi bi-list-ul"></i></span>All Exams</a></li>
+        <li><a href="{% url 'exam_create' %}" class="sub-link {% nav_active 'exam_create' %}"><span class="sub-icon"><i class="bi bi-plus-circle"></i></span>Add Exam</a></li>
+      </ul>
+    </li>
+
+    {% if user.is_staff %}
+    <li class="menu-group-label" role="presentation">Administration</li>
+    <li><a href="{% url 'admin:index' %}"><span class="menu-icon"><i class="bi bi-gear"></i></span>Admin Panel<i class="bi bi-box-arrow-up-right ms-auto" style="font-size:.6rem;opacity:.5;"></i></a></li>
+    <li><a href="{% url 'backup' %}" class="{% nav_active 'backup' %}"><span class="menu-icon"><i class="bi bi-hdd"></i></span>Backup &amp; Restore</a></li>
+    {% endif %}
+
+    <li class="menu-group-label" role="presentation">Account</li>
+    <li><a href="{% url 'password_change' %}" class="{% nav_active 'password_change' %}"><span class="menu-icon"><i class="bi bi-key"></i></span>Change Password</a></li>
+  </ul>
+
+  <div class="sidebar-footer">
+    {% if DESKTOP_APP %}<form method="post" action="{% url 'shutdown_app' %}" class="m-0" onsubmit="return confirm('Close the application? Save your work first.');">{% csrf_token %}
+      <button type="submit" class="exit-btn"><i class="bi bi-power"></i> Exit application</button>
+    </form>{% endif %}
+    <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
+      <button type="submit" class="logout-btn"><i class="bi bi-box-arrow-right"></i> Logout <span class="logout-user">({{ user.username }})</span></button>
+    </form>
+    <small>© {% now "Y" %} {{ SCHOOL_NAME }}</small>
+  </div>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<style>
+  :root {
+    --sidebar-width: 280px;
+    --sb-bg: #0b0e1a; --sb-bg-2: #10142a;
+    --sb-surface: rgba(255,255,255,0.035); --sb-surface-hover: rgba(255,255,255,0.07);
+    --sb-line: rgba(255,255,255,0.07);
+    --sb-text: #aab0cc; --sb-text-dim: #6c7396; --sb-text-strong: #f4f6ff;
+    --sb-accent: #7c8cff; --sb-accent-2: #a78bfa; --sb-accent-soft: rgba(124,140,255,0.14);
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: var(--sidebar-width); height: 100vh;
+    z-index: 1040; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden;
+    background:
+      radial-gradient(420px 260px at 0% 0%, rgba(124,140,255,0.16), transparent 70%),
+      radial-gradient(360px 240px at 100% 100%, rgba(167,139,250,0.10), transparent 70%),
+      linear-gradient(180deg, var(--sb-bg-2) 0%, var(--sb-bg) 55%);
+    border-right: 1px solid var(--sb-line); box-shadow: 4px 0 30px rgba(0,0,0,0.35);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; transition: transform .3s ease;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.14) transparent;
+  }
+  .sidebar::-webkit-scrollbar { width: 5px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 10px; }
+
+  /* Brand */
+  .sidebar-brand {
+    display: grid; grid-template-columns: 46px 1fr; grid-template-rows: auto auto; column-gap: 13px; align-items: center;
+    padding: 20px 18px 16px; text-decoration: none; color: inherit;
+    background: linear-gradient(180deg, rgba(124,140,255,0.12), rgba(124,140,255,0));
+    border-bottom: 1px solid var(--sb-line); transition: background .2s ease;
+  }
+  .sidebar-brand:hover { background: linear-gradient(180deg, rgba(124,140,255,0.20), rgba(124,140,255,0)); color: inherit; }
+  .brand-icon-wrap {
+    grid-row: 1 / span 2; width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(140deg, var(--sb-accent), var(--sb-accent-2));
+    box-shadow: 0 8px 22px rgba(124,140,255,0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .brand-icon-wrap.has-logo { background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.35); padding: 4px; }
+  .brand-logo { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+  .menu-icon i, .sub-icon i { line-height: 1; }
+  .brand-monogram { font-size: 1.3rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+  .sidebar-brand h4 { align-self: end; margin: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.25; color: var(--sb-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-brand small { align-self: start; margin-top: 2px; font-size: .68rem; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #8f98c9; }
+
+  /* User card */
+  .sidebar-user {
+    display: flex; align-items: center; gap: 12px; margin: 14px 14px 6px; padding: 11px 12px;
+    background: linear-gradient(135deg, rgba(124,140,255,0.10), rgba(255,255,255,0.03));
+    border: 1px solid var(--sb-line); border-radius: 14px;
+  }
+  .user-avatar {
+    position: relative; flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem; color: #1f1300; background: linear-gradient(140deg, #fbbf24, #f59e0b); box-shadow: 0 0 0 2px rgba(251,191,36,0.25);
+  }
+  .user-avatar.is-online::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: #22c55e; border: 2px solid #0f1330; box-shadow: 0 0 8px rgba(34,197,94,0.7); }
+  .user-info { min-width: 0; }
+  .user-info strong { display: block; font-size: .86rem; font-weight: 600; color: var(--sb-text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role-badge { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .role-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .6rem; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+  .role-badge.admin { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+  .role-badge.staff { background: #6b7280; color: #fff; }
+
+  /* Search */
+  .sidebar-search { position: sticky; top: 0; z-index: 100; margin-top: 6px; padding: 12px 14px 14px; background: #0c0f1f; border-top: 1px solid var(--sb-line); border-bottom: 1px solid var(--sb-line); }
+  .search-wrapper { position: relative; display: flex; align-items: center; padding: 1px; border-radius: 13px; background: linear-gradient(135deg, rgba(124,140,255,0.75), rgba(167,139,250,0.55) 55%, rgba(34,211,238,0.55)); box-shadow: 0 6px 18px rgba(8,10,24,0.55); transition: box-shadow .22s ease; }
+  .search-wrapper:focus-within { background: linear-gradient(135deg, #7c8cff, #a78bfa 55%, #22d3ee); box-shadow: 0 0 0 4px rgba(124,140,255,0.22), 0 10px 28px rgba(124,140,255,0.35); }
+  .search-icon { position: absolute; left: 14px; z-index: 2; color: #98a4ff; font-size: .95rem; pointer-events: none; }
+  .search-wrapper:focus-within .search-icon { color: #22d3ee; }
+  .search-input { width: 100%; height: 42px; padding: 10px 38px 10px 40px; background: #0e1229; border: none; border-radius: 12px; outline: none; color: var(--sb-text-strong); font-size: .875rem; font-weight: 500; }
+  .search-input::placeholder { color: #7f88b8; font-weight: 400; }
+  .search-clear { position: absolute; right: 8px; z-index: 2; background: transparent; border: none; color: var(--sb-text-dim); cursor: pointer; padding: 4px; border-radius: 50%; display: flex; }
+  .search-clear:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+  .search-results { position: absolute; top: 100%; left: 12px; right: 12px; margin-top: 8px; z-index: 9999; display: flex; flex-direction: column; max-height: 60vh; overflow: hidden; background: #11152d; border: 1px solid rgba(124,140,255,0.30); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+  .search-header { display: flex; align-items: center; gap: 8px; padding: 10px 15px; background: rgba(124,140,255,0.15); border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--sb-text); font-size: .72rem; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+  .search-header i { color: var(--sb-accent); }
+  .search-list { overflow-y: auto; padding: 6px; }
+  .search-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 2px; border-radius: 10px; color: #d0d3e0; text-decoration: none; font-size: .85rem; transition: background .15s; }
+  .search-item:hover, .search-item.active { background: rgba(124,140,255,0.14); color: #fff; box-shadow: inset 3px 0 0 var(--sb-accent); }
+  .search-item .item-icon { width: 22px; text-align: center; flex-shrink: 0; }
+  .search-item .item-content { flex: 1; min-width: 0; }
+  .search-item .item-name { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-item .item-category { display: block; margin-top: 2px; font-size: .68rem; color: var(--sb-text-dim); }
+  .search-item mark { background: rgba(34,211,238,0.18); color: #67e8f9; padding: 0 2px; border-radius: 3px; font-weight: 600; }
+  .search-empty { padding: 26px 15px; text-align: center; color: var(--sb-text-dim); font-size: .85rem; }
+  .search-footer { padding: 8px 15px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(255,255,255,0.05); text-align: center; font-size: .65rem; color: var(--sb-text-dim); }
+  .search-footer kbd { margin: 0 2px; padding: 1px 6px; border-radius: 5px; font-family: monospace; font-size: .6rem; font-weight: 700; color: var(--sb-text); background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+
+  /* Menu */
+  .sidebar-menu { flex: 1; margin: 0; padding: 4px 0 14px; list-style: none; }
+  .sidebar-menu .menu-group-label { display: flex; align-items: center; gap: 10px; margin: 20px 16px 6px 20px; font-size: .62rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--sb-text-dim); pointer-events: none; user-select: none; }
+  .sidebar-menu .menu-group-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--sb-line), transparent); }
+  .sidebar-menu .menu-group-label:first-child { margin-top: 12px; }
+  .sidebar-menu li a {
+    position: relative; display: flex; align-items: center; gap: 11px; min-height: 42px; margin: 2px 12px; padding: 8px 10px;
+    border: 1px solid transparent; border-radius: 11px; color: var(--sb-text); text-decoration: none; font-size: .86rem; font-weight: 500; cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .sidebar-menu li a:hover { background: var(--sb-surface-hover); border-color: var(--sb-line); color: var(--sb-text-strong); }
+  .sidebar-menu li a.active { background: linear-gradient(90deg, rgba(124,140,255,0.22), rgba(124,140,255,0.06)); border-color: rgba(124,140,255,0.30); color: #fff; font-weight: 600; }
+  .sidebar-menu > li > a.active::before, .sidebar-menu > .has-submenu > a[aria-expanded="true"]::before {
+    content: ""; position: absolute; left: -12px; top: 22%; bottom: 22%; width: 3px; border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, var(--sb-accent), var(--sb-accent-2)); box-shadow: 0 0 10px rgba(124,140,255,0.6);
+  }
+  .has-submenu > a[aria-expanded="true"] { background: var(--sb-accent-soft); border-color: rgba(124,140,255,0.22); color: var(--sb-text-strong); }
+  .menu-icon { flex-shrink: 0; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--sb-surface); border: 1px solid var(--sb-line); font-size: 1rem; transition: background .18s ease, transform .18s ease; }
+  .sidebar-menu li a:hover .menu-icon { background: rgba(124,140,255,0.16); transform: scale(1.06); }
+  .has-submenu > a[aria-expanded="true"] .menu-icon { background: linear-gradient(140deg, rgba(124,140,255,0.35), rgba(167,139,250,0.25)); border-color: rgba(124,140,255,0.4); }
+  .arrow-icon { font-size: .68rem; opacity: .45; transition: transform .25s ease, opacity .2s; }
+  .has-submenu > a:hover .arrow-icon, .has-submenu > a[aria-expanded="true"] .arrow-icon { opacity: .9; }
+  .has-submenu > a[aria-expanded="true"] .arrow-icon { transform: rotate(180deg); }
+
+  /* Submenu */
+  .sidebar-menu .collapse, .sidebar-menu .collapsing { position: relative; margin: 2px 12px 6px 28px; padding: 2px 0 2px 10px; }
+  .sidebar-menu .collapse::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: linear-gradient(180deg, rgba(124,140,255,0.45), rgba(124,140,255,0.04)); }
+  .sidebar-menu .collapse li a.sub-link { min-height: 34px; margin: 1px 0; padding: 7px 10px; gap: 9px; border-radius: 9px; font-size: .8rem; }
+  .sub-icon { width: 20px; text-align: center; font-size: .82rem; opacity: .8; }
+  .sub-link:hover .sub-icon { opacity: 1; }
+  .sidebar-menu .collapse li a.sub-link.active { position: relative; background: linear-gradient(90deg, rgba(124,140,255,0.24), rgba(124,140,255,0.06)); border-color: rgba(124,140,255,0.28); }
+  .sub-link.active::before { content: ""; position: absolute; left: -11px; top: 50%; transform: translateY(-50%); width: 7px; height: 7px; border-radius: 50%; background: var(--sb-accent); box-shadow: 0 0 0 3px rgba(124,140,255,0.25), 0 0 12px var(--sb-accent); }
+  .sidebar-menu .menu-section-label { margin: 12px 0 4px; padding: 0 10px; font-size: .6rem; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--sb-text-dim); list-style: none; pointer-events: none; }
+  .sidebar-menu .menu-section-label:first-child { margin-top: 6px; }
+
+  /* Footer */
+  .sidebar-footer { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 16px 13px; text-align: center; background: rgba(11,14,26,0.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top: 1px solid var(--sb-line); }
+  .logout-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; margin-bottom: 8px; border-radius: 11px; background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.28); color: #fca5a5; font-size: .82rem; font-weight: 600; cursor: pointer; transition: background .18s ease, color .18s ease; }
+  .exit-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; margin-bottom: 8px; border-radius: 11px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: var(--sb-text-dim, #aab3c5); font-size: .82rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+  .exit-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .logout-btn:hover { background: rgba(239,68,68,0.22); color: #fff; }
+  .logout-user { font-weight: 500; opacity: .75; }
+  .sidebar-footer small { color: var(--sb-text-dim); font-size: .68rem; letter-spacing: .3px; }
+
+  .sidebar a:focus-visible, .sidebar button:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: 2px; border-radius: 10px; }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; z-index: 1035; background: rgba(0,0,0,0.5); }
+  .sidebar-overlay.show { display: block; }
+
+  /* Page layout next to the fixed sidebar */
+  .app-main { margin-left: var(--sidebar-width); padding: 1rem 1.5rem; min-height: 100vh; }
+  .app-topbar { position: sticky; top: 0; z-index: 1030; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; background: var(--sb-bg); border-bottom: 1px solid var(--sb-line); }
+  .app-topbar .topbar-btn { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--sb-surface); border: 1px solid var(--sb-line); color: #fff; font-size: 1.4rem; }
+  .app-topbar .topbar-logo { width: 30px; height: 30px; object-fit: contain; border-radius: 7px; background: #fff; padding: 2px; flex-shrink: 0; }
+  .app-topbar .topbar-title { color: #fff; font-weight: 700; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* tablet / small laptop / phone in "Desktop site" mode: slimmer, always-open sidebar */
+  @media (min-width: 768px) and (max-width: 1199px) {
+    :root { --sidebar-width: 244px; }
+    .app-main { padding: 1rem 1rem; }
+  }
+
+  @media (max-width: 767px) {
+    .sidebar { transform: translateX(-100%); box-shadow: 10px 0 40px rgba(0,0,0,0.5); }
+    .sidebar.mobile-show { transform: translateX(0); }
+    .app-main { margin-left: 0; padding: 1rem .75rem; min-height: 0; }
+    .sidebar-menu li a { min-height: 44px; }
+    .sidebar-menu .collapse li a.sub-link { min-height: 40px; }
+    .search-input { height: 46px; font-size: 16px; }
+    .search-footer { display: none; }
+  }
+  @media print { .sidebar, .sidebar-overlay, .app-topbar { display: none !important; } .app-main { margin-left: 0 !important; padding: 0 !important; } }
+  @media (prefers-reduced-motion: reduce) { .sidebar *, .sidebar *::before { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+(function () {
+  window.toggleSidebar = function () {
+    document.getElementById('sidebar').classList.toggle('mobile-show');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  };
+  window.closeSidebar = function () {
+    document.getElementById('sidebar').classList.remove('mobile-show');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  };
+
+  function init() {
+    var input = document.getElementById('menuSearch');
+    var clearBtn = document.getElementById('searchClear');
+    var box = document.getElementById('searchResults');
+    var list = document.getElementById('searchList');
+    var headerText = document.getElementById('searchHeaderText');
+    if (!input) return;
+
+    // Close the mobile drawer after choosing a page.
+    document.querySelectorAll('#sidebar a[href]:not([data-bs-toggle])').forEach(function (a) {
+      a.addEventListener('click', function () { if (window.innerWidth < 768) closeSidebar(); });
+    });
+    window.addEventListener('resize', function () { if (window.innerWidth >= 768) closeSidebar(); });
+
+    // Build the search index from the menu itself.
+    function labelOf(a) {
+      var c = a.cloneNode(true);
+      c.querySelectorAll('.menu-icon, .sub-icon, .arrow-icon, i, .badge').forEach(function (n) { n.remove(); });
+      return c.textContent.replace(/\s+/g, ' ').trim();
+    }
+    var items = [], group = 'Menu';
+    document.querySelectorAll('#sidebar .sidebar-menu > li').forEach(function (li) {
+      if (li.classList.contains('menu-group-label')) { group = li.textContent.trim(); return; }
+      var parent = li.querySelector(':scope > a[data-bs-toggle]');
+      var category = parent ? labelOf(parent) : group;
+      li.querySelectorAll('a[href]').forEach(function (a) {
+        var href = a.getAttribute('href');
+        if (!href || href.charAt(0) === '#') return;
+        var iconI = a.querySelector('.menu-icon i, .sub-icon i');
+        var iconCls = iconI ? iconI.className.replace(/[^a-z0-9 _-]/gi, '') : 'bi bi-file-earmark';
+        items.push({ name: labelOf(a), url: href, icon: iconCls, category: category });
+      });
+    });
+
+    function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+    function lev(a, b) {
+      var dp = [], i, j;
+      for (i = 0; i <= a.length; i++) { dp[i] = [i]; }
+      for (j = 1; j <= b.length; j++) { dp[0][j] = j; }
+      for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+        dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      return dp[a.length][b.length];
+    }
+    function score(q, t) {
+      q = q.toLowerCase(); t = t.toLowerCase();
+      if (t === q) return 100; if (t.indexOf(q) === 0) return 95; if (t.indexOf(q) > -1) return 90;
+      var best = 0;
+      q.split(/\s+/).forEach(function (qw) {
+        if (qw.length < 2) return;
+        t.split(/\s+/).forEach(function (tw) {
+          if (tw.indexOf(qw) === 0) { best = Math.max(best, 75); return; }
+          var m = Math.max(qw.length, tw.length), s = (m - lev(qw, tw)) / m * 100;
+          if (s >= 70) best = Math.max(best, s * 0.8);
+        });
+      });
+      return best;
+    }
+    function mark(text, q) {
+      var out = esc(text);
+      q.toLowerCase().split(/\s+/).filter(function (w) { return w.length >= 2; }).forEach(function (w) {
+        out = out.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>');
+      });
+      return out;
+    }
+
+    var active = -1;
+    function close() { box.style.display = 'none'; active = -1; }
+    function search(q) {
+      q = q.trim();
+      clearBtn.style.display = q ? 'flex' : 'none';
+      if (!q) { close(); return; }
+      var found = items.map(function (it) {
+        return { it: it, s: Math.max(score(q, it.name), score(q, it.category) * 0.5) };
+      }).filter(function (r) { return r.s >= 40; }).sort(function (a, b) { return b.s - a.s; });
+      headerText.textContent = 'Found ' + found.length + ' item' + (found.length === 1 ? '' : 's');
+      list.innerHTML = found.length ? found.map(function (r) {
+        return '<a class="search-item" href="' + esc(r.it.url) + '"><span class="item-icon"><i class="' + r.it.icon + '"></i></span>' +
+          '<span class="item-content"><span class="item-name">' + mark(r.it.name, q) + '</span>' +
+          '<span class="item-category">' + esc(r.it.category) + '</span></span></a>';
+      }).join('') : '<div class="search-empty">No results for "<strong>' + esc(q) + '</strong>"</div>';
+      active = -1;
+      box.style.display = 'flex';
+    }
+    function move(dir) {
+      var els = list.querySelectorAll('.search-item');
+      if (!els.length) return;
+      els.forEach(function (e) { e.classList.remove('active'); });
+      active = (active + dir + els.length) % els.length;
+      els[active].classList.add('active');
+      els[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    input.addEventListener('input', function () { search(this.value); });
+    input.addEventListener('focus', function () { if (this.value.trim()) search(this.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        var els = list.querySelectorAll('.search-item');
+        var target = els[active >= 0 ? active : 0];
+        if (target) window.location.href = target.getAttribute('href');
+      } else if (e.key === 'Escape') { e.preventDefault(); close(); input.blur(); }
+    });
+    clearBtn.addEventListener('click', function () { input.value = ''; input.focus(); search(''); });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.sidebar-search')) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !e.defaultPrevented) { close(); closeSidebar(); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (window.innerWidth < 768) { document.getElementById('sidebar').classList.add('mobile-show'); document.getElementById('sidebarOverlay').classList.add('show'); }
+        input.focus(); input.select();
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

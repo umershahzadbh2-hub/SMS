@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Fee Vouchers{% endblock %}
+{% block extra_head %}<style>
+  @page { size: A4 landscape; margin: 6mm; }
+  .fv-row { display:flex; gap:10px; align-items:stretch; margin-bottom:1rem; overflow-x:auto; }
+  .fv-copy { flex:1 1 0; min-width:270px; display:flex; flex-direction:column; border:1px dashed #888; border-radius:8px; padding:.7rem .8rem; background:var(--surface,#fff); font-size:.82rem; }
+  .fv-head { text-align:center; border-bottom:2px solid #222; padding-bottom:.35rem; margin-bottom:.4rem; }
+  .fv-head img { height:34px; }
+  .fv-school { font-weight:700; font-size:1rem; line-height:1.15; }
+  .fv-addr { font-size:.7rem; color:#555; }
+  .fv-title { display:flex; justify-content:space-between; font-weight:700; letter-spacing:.05em; margin-top:.25rem; }
+  .fv-title em { font-style:normal; font-size:.72rem; border:1px solid #222; border-radius:4px; padding:0 .35rem; }
+  .fv-info { display:grid; grid-template-columns:1fr 1fr; gap:.15rem .6rem; margin-bottom:.4rem; }
+  .fv-info span { display:block; font-size:.66rem; color:#666; text-transform:uppercase; }
+  .fv-info strong { display:block; overflow-wrap:anywhere; }
+  .fv-table { width:100%; border-collapse:collapse; margin-bottom:.4rem; }
+  .fv-table th, .fv-table td { border:1px solid #999; padding:.15rem .3rem; }
+  .fv-table th { background:#eee; font-size:.7rem; }
+  .fv-table .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .fv-total { display:flex; justify-content:space-between; font-weight:700; border:2px solid #222; padding:.25rem .4rem; }
+  .fv-due { display:flex; justify-content:space-between; margin:.3rem 0; }
+  .fv-words, .fv-note { font-size:.72rem; margin-bottom:.25rem; }
+  .fv-sign { margin-top:auto; padding-top:1.4rem; display:flex; justify-content:space-between; font-size:.72rem; }
+  .fv-sign span { border-top:1px solid #222; min-width:6rem; text-align:center; padding-top:.1rem; }
+  .fv-foot { text-align:center; font-size:.62rem; color:#777; margin-top:.3rem; }
+  @media print {
+    .fv-row { display:flex; overflow:visible; margin:0; gap:6px; height:194mm; break-after:page; page-break-after:always; }
+    .fv-row:last-of-type { break-after:auto; page-break-after:auto; }
+    .fv-copy { min-width:0; border-color:#000; border-radius:0; font-size:8.5pt; padding:6mm 5mm; box-shadow:none; }
+    .fv-copy * { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  }
+</style>{% endblock %}
+{% block content %}
+<div class="no-print">{% include "partials/_page_header.html" with title="Fee Vouchers" icon="bi-file-earmark-text" subtitle="Slip to give students before they pay" show_print=True only %}</div>
+
+<form method="get" class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2 align-items-end">
+  {% if student_id %}<input type="hidden" name="student" value="{{ student_id }}">{% endif %}
+  <div class="col-6 col-md-3"><label class="form-label">Session</label><select class="form-select" name="session"><option value="all" {% if selected_session == 'all' %}selected{% endif %}>All sessions</option>
+    {% for s in sessions %}<option value="{{ s.pk }}" {% if selected_session == s.pk|stringformat:"d" %}selected{% endif %}>{{ s }}{% if s.is_current %} (current){% endif %}</option>{% endfor %}</select></div>
+  {% if not student_id %}<div class="col-6 col-md-3"><label class="form-label">Class</label><select class="form-select" name="class"><option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:"d" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="col-6 col-md-2"><label class="form-label">Last date</label><input type="date" class="form-control" name="due" value="{{ due_date|date:'Y-m-d' }}"></div>
+  <div class="col-6 col-md-2"><label class="form-label">Copies</label><select class="form-select" name="copies">
+    <option value="1" {% if copies == 1 %}selected{% endif %}>1 (Student)</option>
+    <option value="2" {% if copies == 2 %}selected{% endif %}>2 (Student + School)</option>
+    <option value="3" {% if copies == 3 %}selected{% endif %}>3 (+ Bank)</option></select></div>
+  <div class="col-12 col-md-6"><label class="form-label">Note on voucher (optional)</label><input type="text" class="form-control" name="note" maxlength="150" value="{{ note }}" placeholder="e.g. Late fee applies after the last date"></div>
+  <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Show vouchers</button>
+    {% if student_id %}<a class="btn btn-outline-secondary" href="{% url 'fee_vouchers' %}">All students</a>{% endif %}
+    <span class="text-muted small">{{ vouchers|length }} voucher{{ vouchers|length|pluralize }} &middot; total due {{ CURRENCY }} {{ total_due|money }}. Only students with unpaid fees get a voucher. Print on A4 landscape.</span>
+  </div>
+</div></div></form>
+
+{% for v in vouchers %}
+<div class="fv-row">
+  {% for label in labels %}
+  <div class="fv-copy">
+    <div class="fv-head">
+      {% if SCHOOL_LOGO %}<img src="{{ SCHOOL_LOGO }}" alt=""><br>{% endif %}
+      <div class="fv-school">{{ SCHOOL_NAME }}</div>
+      {% if SCHOOL_ADDRESS %}<div class="fv-addr">{{ SCHOOL_ADDRESS }}</div>{% endif %}
+      <div class="fv-title"><span>FEE VOUCHER</span><em>{{ label }}</em></div>
+    </div>
+    <div class="fv-info">
+      <div><span>Student</span><strong>{{ v.student.name }}</strong></div>
+      <div><span>Admission No</span><strong>{{ v.student.admission_no }}</strong></div>
+      <div><span>Father</span><strong>{{ v.student.father_name }}</strong></div>
+      <div><span>Class</span><strong>{{ v.student.school_class }}</strong></div>
+    </div>
+    <table class="fv-table">
+      <thead><tr><th>Fee</th><th class="num" style="width:32%">Due ({{ CURRENCY }})</th></tr></thead>
+      <tbody>
+      {% for f in v.items %}<tr><td>{{ f.fee_type }}{% if f.session and selected_session == 'all' %} <small>({{ f.session }})</small>{% endif %}{% if f.remarks %} <small>({{ f.remarks }})</small>{% endif %}{% if f.paid_amount %} <small>(paid {{ f.paid_amount|money }} of {{ f.amount|money }})</small>{% endif %}</td><td class="num">{{ f.balance|money }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <div class="fv-total"><span>Total Payable</span><span>{{ CURRENCY }} {{ v.total|money }}</span></div>
+    {% with words=v.total|amount_in_words %}{% if words %}<div class="fv-words">In words: <strong>{{ words }} Only</strong></div>{% endif %}{% endwith %}
+    <div class="fv-due"><span>Issue date: <strong>{{ today|date:"d M Y" }}</strong></span><span>Last date: <strong>{{ due_date|date:"d M Y" }}</strong></span></div>
+    {% if note %}<div class="fv-note">{{ note }}</div>{% endif %}
+    <div class="fv-sign"><span>Parent</span><span>{% if label == 'Bank Copy' %}Bank stamp{% else %}Accountant{% endif %}</span></div>
+    <div class="fv-foot">Computer generated voucher</div>
+  </div>
+  {% endfor %}
+</div>
+{% empty %}
+<div class="card"><div class="card-body">{% include "partials/_empty_state.html" with icon="bi-check2-circle" message="No student has unpaid fees for this choice, so there is nothing to print." only %}</div></div>
+{% endfor %}
+{% endblock %}

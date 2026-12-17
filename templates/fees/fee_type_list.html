@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Fee Types{% endblock %}
+{% block extra_head %}<style>
+  .ft-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:.9rem; }
+  .ft-card { display:flex; flex-direction:column; gap:.6rem; padding:1rem; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--brand); border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+  .ft-card.off { border-left-color:var(--border); }
+  .ft-top { display:flex; justify-content:space-between; align-items:flex-start; gap:.5rem; }
+  .ft-top h5 { margin:0; font-weight:700; font-size:1.05rem; overflow-wrap:anywhere; }
+  .ft-amount span { display:block; font-size:.76rem; color:var(--muted); }
+  .ft-amount strong { font-size:1.5rem; font-variant-numeric:tabular-nums; }
+  .ft-actions { display:flex; gap:.5rem; margin-top:auto; }
+  .ft-actions .btn:first-child { flex:1; }
+  .ft-add .card-header { font-weight:700; }
+  .ft-opt { padding:.7rem .85rem; border:1px solid var(--border); border-radius:var(--radius); margin-bottom:.6rem; }
+</style>{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title="Fee Types" icon="bi-tags" only %}
+{% include "partials/_filter_bar.html" with target="#typeRows" placeholder="Fee type name" %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="ft-list" id="typeRows">
+    {% for t in fee_types %}
+      <div class="ft-card{% if not t.is_active %} off{% endif %}" data-row data-name="{{ t.name }}">
+        <div class="ft-top"><h5>{{ t.name }}</h5>{% if t.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</div>
+        <div class="ft-amount"><span>Default amount</span><strong>{{ CURRENCY }} {{ t.default_amount|money }}</strong></div>
+        <div>{% if t.is_fine %}<span class="badge text-bg-warning">Fine</span>{% elif t.is_one_time %}<span class="badge text-bg-info">One-time</span>{% else %}<span class="badge text-bg-light">Per session</span>{% endif %}</div>
+        <div class="ft-actions"><a class="btn btn-sm btn-outline-primary" href="{% url 'fee_type_edit' t.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'fee_type_delete' t.pk %}" title="Delete" aria-label="Delete {{ t.name }}"><i class="bi bi-trash"></i></a></div>
+      </div>
+    {% endfor %}
+    </div>
+    {% if not fee_types %}<div class="card">{% include "partials/_empty_state.html" with icon="bi-tags" message="No fee types yet. Add one using the form." only %}</div>{% endif %}
+  </div>
+  <div class="col-lg-5"><div class="card ft-add"><div class="card-header"><i class="bi bi-plus-circle"></i> Add Fee Type</div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="row g-3 mb-3">
+        {% include "partials/_field.html" with field=form.name col="col-12" only %}
+        {% include "partials/_field.html" with field=form.default_amount col="col-12" only %}
+      </div>
+      {% for field in form %}{% if field.widget_type == 'checkbox' %}
+        <div class="ft-opt"><div class="form-check">{{ field }}<label class="form-check-label fw-semibold" for="{{ field.id_for_label }}">{% if field.name == 'is_fine' %}This is a fine{% elif field.name == 'is_one_time' %}Charge only once{% else %}Active{% endif %}</label></div>
+          {% if field.help_text %}<div class="form-text ms-4">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <div class="d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add fee type</button></div>
+    </form></div></div></div>
+</div>
+{% endblock %}

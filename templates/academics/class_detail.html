@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ school_class }}{% endblock %}
+{% block content %}
+{% url 'student_create' as admit_base %}
+{% with pk=school_class.pk|stringformat:"d" %}{% with admit_url=admit_base|add:"?class="|add:pk %}
+{% url 'class_edit' school_class.pk as edit_url %}
+{% url 'class_delete' school_class.pk as delete_url %}
+{% if school_class.is_active %}
+  {% include "partials/_page_header.html" with title=school_class icon="bi-mortarboard" primary_url=admit_url primary_label="Admit Student" primary_icon="bi-person-plus" edit_url=edit_url delete_url=delete_url only %}
+{% else %}
+  {% include "partials/_page_header.html" with title=school_class icon="bi-mortarboard" tag="Inactive" tag_tone="secondary" primary_url=admit_url primary_label="Admit Student" primary_icon="bi-person-plus" edit_url=edit_url delete_url=delete_url only %}
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
+      <input type="hidden" name="gender" value="{{ gender }}">
+      {% include "partials/_student_search.html" %}
+    </div></div></form>
+    <div data-live-results>
+    <div class="card">
+      <div class="card-header">
+        <ul class="nav nav-pills">
+          <li class="nav-item"><a class="nav-link {% if not gender %}active{% endif %}" href="?">All <span class="badge text-bg-light">{{ counts.total }}</span></a></li>
+          <li class="nav-item"><a class="nav-link {% if gender == 'M' %}active{% endif %}" href="?gender=M">Boys <span class="badge text-bg-light">{{ counts.boys }}</span></a></li>
+          <li class="nav-item"><a class="nav-link {% if gender == 'F' %}active{% endif %}" href="?gender=F">Girls <span class="badge text-bg-light">{{ counts.girls }}</span></a></li>
+        </ul>
+      </div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>#</th><th>Admission No</th><th>Name</th><th>Father</th><th>Gender</th></tr></thead>
+        <tbody>
+        {% for s in page %}
+          <tr><td>{{ page.start_index|add:forloop.counter0 }}</td><td>{{ s.admission_no }}</td>
+            <td><div class="name-cell">{% include "partials/_avatar.html" with student=s size="sm" only %}<a class="fw-semibold text-decoration-none" href="{% url 'student_detail' s.pk %}">{{ s.name }}</a></div></td><td>{{ s.father_name }}</td>
+            <td>{% include "partials/_gender_badge.html" with gender=s.gender only %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-people" message="No students in this view." button_url=admit_url button_label="Admit Student" button_icon="bi-person-plus" only %}</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+    </div>
+    {% include "partials/_pagination.html" %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header">Subjects</div>
+      <ul class="list-group list-group-flush">
+      {% for sub in subjects %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span>{{ sub.name }} <span class="text-muted small">({{ sub.total_marks }} marks)</span></span>
+          <a class="text-danger" href="{% url 'subject_delete' sub.pk %}" title="Delete"><i class="bi bi-trash"></i></a>
+        </li>
+      {% empty %}<li class="list-group-item p-0">{% include "partials/_empty_state.html" with icon="bi-book" message="No subjects yet. Add the first one below." only %}</li>{% endfor %}
+      </ul>
+      <div class="card-body border-top">
+        <form method="post" class="row g-2">{% csrf_token %}
+          <div class="col-7{% if subject_form.name.errors %} has-error{% endif %}">{{ subject_form.name }}{% for e in subject_form.name.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>{% endfor %}</div>
+          <div class="col-5">{{ subject_form.total_marks }}</div>
+          <div class="col-12"><button class="btn btn-sm btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i> Add Subject</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}{% endwith %}
+{% endblock %}

@@ -1,0 +1,2 @@
+{% comment %} Fee status badge. status = paid / partial / pending (StudentFee.status). {% endcomment %}
+{% if status == 'paid' %}<span class="badge text-bg-success"><i class="bi bi-check-circle-fill"></i> Paid</span>{% elif status == 'partial' %}<span class="badge text-bg-warning"><i class="bi bi-hourglass-split"></i> Partial</span>{% else %}<span class="badge text-bg-danger"><i class="bi bi-clock-history"></i> Pending</span>{% endif %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Result Cards - {{ exam }}{% endblock %}
+{% block extra_head %}<style>@page { size: A4 portrait; margin: 10mm; }</style>{% endblock %}
+{% block content %}
+<div class="no-print">
+{% url 'exam_detail' exam.pk as back_url %}
+{% include "partials/_page_header.html" with title="Result Cards" icon="bi-printer" subtitle=exam s1_url=back_url s1_label="Back to exam" s1_icon="bi-arrow-left" show_print=True only %}
+</div>
+{% include "partials/_filter_bar.html" with target="#cardList" by_student=True %}
+<div id="cardList">
+{% for card in cards %}
+  <div data-card data-row data-name="{{ card.student.name }}" data-father="{{ card.student.father_name }}" data-adm="{{ card.student.admission_no }}" class="{% if not forloop.last %}page-break{% endif %}">{% include "exams/_card.html" %}</div>
+{% empty %}<div class="alert alert-info no-print">No students in this class.</div>{% endfor %}
+</div>
+{% endblock %}

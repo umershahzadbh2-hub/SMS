@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Exams{% endblock %}
+{% block content %}
+{% url 'exam_create' as create_url %}
+{% include "partials/_page_header.html" with title="Exams" icon="bi-journal-text" primary_url=create_url primary_label="Add Exam" primary_icon="bi-plus-lg" only %}
+<form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
+  <div class="col-12 col-md-4 search-field"><i class="bi bi-search"></i><input class="form-control" name="q_exam" value="{{ request.GET.q_exam }}" placeholder="Exam name" aria-label="Search by exam name" autocomplete="off"></div>
+  <div class="col-8 col-md-4"><select class="form-select" name="class"><option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:"d" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-4 col-md-2 d-grid"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel"></i> Filter</button></div>
+</div></div></form>
+<div data-live-results>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Exam</th><th>Class</th><th>Date</th><th class="text-center">Students marked</th><th></th></tr></thead>
+  <tbody>
+  {% for e in page %}
+    <tr><td><a class="fw-semibold text-decoration-none" href="{% url 'exam_detail' e.pk %}">{{ e.name }}</a></td><td>{{ e.school_class }}</td>
+      <td>{{ e.start_date|date:"d M Y" }}{% if e.end_date %} &ndash; {{ e.end_date|date:"d M Y" }}{% endif %}</td>
+      <td class="text-center"><span class="badge text-bg-light">{{ e.students_marked }}</span></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'exam_detail' e.pk %}">Open</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-journal-text" message="No exams yet." button_url=create_url button_label="Add Exam" button_icon="bi-plus-lg" only %}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

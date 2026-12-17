@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Receive Payment - {{ student.name }}{% endblock %}
+{% block content %}
+{% url 'student_fees' student.pk as back_url %}
+{% include "partials/_page_header.html" with title="Receive Payment" icon="bi-cash-coin" subtitle=student.name subtitle2=student.admission_no s1_url=back_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+{% if rows %}
+<form method="post" novalidate>{% csrf_token %}
+  <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2"><span>Enter the amount received for each fee (one combined receipt)</span>
+      <span class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-primary" id="fillAll"><i class="bi bi-check2-all"></i> Fill all balances</button><button type="button" class="btn btn-sm btn-outline-secondary" id="clearAll">Clear</button></span></div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Fee</th><th>Session</th><th class="text-end">Balance</th><th style="width:200px">Receive</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.fee.fee_type }}{% if r.fee.remarks %}<div class="small text-muted">{{ r.fee.remarks }}</div>{% endif %}</td>
+          <td>{{ r.fee.session|default:"-" }}</td>
+          <td class="text-end">{{ r.fee.balance|money }}</td>
+          <td><div class="input-group"><input class="form-control amt-input" data-balance="{{ r.fee.balance|stringformat:'s' }}" type="number" step="0.01" min="0.01" name="amount_{{ r.fee.pk }}" value="{{ r.amount }}" placeholder="0" inputmode="decimal"><button type="button" class="btn btn-outline-secondary" onclick="this.previousElementSibling.value='{{ r.fee.balance|stringformat:'s' }}'" title="Fill full balance">Full</button></div>
+            {% if r.error %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ r.error }}</div>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div></div>
+  <div class="card"><div class="card-body"><div class="row g-3">
+    <div class="col-md-4"><label class="form-label">Paid on <span class="req">*</span></label><input class="form-control" type="date" name="paid_on" value="{{ paid_on|date:'Y-m-d' }}"></div>
+    <div class="col-md-8"><label class="form-label">Remarks</label><input class="form-control" type="text" name="remarks" maxlength="200" value="{{ remarks }}"></div>
+  </div>
+  <button class="btn btn-success mt-3" type="submit"><i class="bi bi-receipt"></i> Receive &amp; Print Receipt</button></div></div>
+</form>
+{% else %}<div class="alert alert-success"><i class="bi bi-check-circle"></i> No pending fees for this student.</div>{% endif %}
+<script>
+  (function () {
+    var inputs = document.querySelectorAll('.amt-input');
+    var fill = document.getElementById('fillAll'), clr = document.getElementById('clearAll');
+    if (fill) fill.addEventListener('click', function () { inputs.forEach(function (i) { i.value = i.dataset.balance; }); });
+    if (clr) clr.addEventListener('click', function () { inputs.forEach(function (i) { i.value = ''; }); });
+  })();
+</script>
+{% endblock %}

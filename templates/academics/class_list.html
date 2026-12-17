@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block extra_head %}<style>
+  .cl-sum { display:flex; flex-wrap:wrap; gap:1rem 2.5rem; padding:1.1rem 1.4rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg,#14223f),var(--brand,#1e4fa3)); border-bottom:4px solid var(--accent); }
+  .cl-sum span { display:block; font-size:.82rem; opacity:.8; }
+  .cl-sum strong { font-size:1.6rem; font-variant-numeric:tabular-nums; }
+  .cl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:.9rem; }
+  .cl-card { display:block; padding:1rem 1.1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm); color:var(--text); text-decoration:none; }
+  .cl-card:hover, .cl-card:focus-visible { border-color:var(--brand); color:var(--text); }
+  .cl-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+  .cl-top h5 { margin:0; font-weight:700; color:var(--brand); overflow-wrap:anywhere; }
+  .cl-total { margin:.6rem 0 .4rem; color:var(--muted); font-size:.85rem; }
+  .cl-total strong { font-size:1.7rem; color:var(--text); margin-right:.3rem; }
+  .cl-card .gender-bar { margin-bottom:.5rem; }
+  .cl-split { display:flex; justify-content:space-between; font-size:.85rem; font-weight:600; }
+</style>{% endblock %}
+{% block content %}
+{% url 'class_create' as create_url %}
+{% url 'promote_students' as promote_url %}
+{% include "partials/_page_header.html" with title="Classes" icon="bi-mortarboard" primary_url=create_url primary_label="Add Class" primary_icon="bi-plus-lg" s1_url=promote_url s1_label="Promote students" s1_icon="bi-arrow-up-circle" only %}
+{% if classes %}
+<div class="cl-sum">
+  <div><span>Classes</span><strong>{{ classes|length }}</strong></div>
+  <div><span>Students</span><strong>{{ totals.total }}</strong></div>
+  <div><span>Boys</span><strong>{{ totals.boys }}</strong></div>
+  <div><span>Girls</span><strong>{{ totals.girls }}</strong></div>
+</div>
+{% include "partials/_filter_bar.html" with target="#classCards" placeholder="Class name" %}
+<div class="cl-grid" id="classCards">
+  {% for c in classes %}
+  <a class="cl-card" href="{% url 'class_detail' c.pk %}" data-row data-name="{{ c }}">
+    <div class="cl-top"><h5>{{ c }}</h5>{% if c.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</div>
+    <div class="cl-total"><strong>{{ c.total }}</strong>student{{ c.total|pluralize }}</div>
+    <div class="gender-bar">{% if c.total %}<span class="gb-boys" style="width:{% widthratio c.boys c.total 100 %}%"></span><span class="gb-girls" style="width:{% widthratio c.girls c.total 100 %}%"></span>{% endif %}</div>
+    <div class="cl-split"><span class="text-boys">{{ c.boys }} boys</span><span class="text-girls">{{ c.girls }} girls</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">{% include "partials/_empty_state.html" with icon="bi-mortarboard" message="No classes yet." button_url=create_url button_label="Add Class" button_icon="bi-plus-lg" only %}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block extra_head %}<style>
+  .st-sum { display:flex; flex-wrap:wrap; gap:1rem 2.5rem; padding:1.1rem 1.4rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg,#14223f),var(--brand,#1e4fa3)); border-bottom:4px solid var(--accent); }
+  .st-sum span { display:block; font-size:.82rem; opacity:.8; }
+  .st-sum strong { font-size:1.6rem; font-variant-numeric:tabular-nums; }
+  .st-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:.9rem; }
+  .st-card { display:block; padding:1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm); color:var(--text); text-decoration:none; }
+  .st-card:hover, .st-card:focus-visible { border-color:var(--brand); color:var(--text); }
+  .st-top { display:flex; align-items:center; gap:.75rem; margin-bottom:.75rem; }
+  .st-name { flex:1; min-width:0; }
+  .st-name strong { display:block; font-size:1.05rem; color:var(--brand); overflow-wrap:anywhere; }
+  .st-name small { color:var(--muted); }
+  .st-info { display:grid; grid-template-columns:1fr 1fr; gap:.5rem .75rem; margin:0; font-size:.88rem; border-top:1px solid var(--border); padding-top:.7rem; }
+  .st-info dt { font-weight:400; font-size:.76rem; color:var(--muted); }
+  .st-info dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+</style>{% endblock %}
+{% block content %}
+{% url 'student_create' as create_url %}
+{% include "partials/_page_header.html" with title="Students" icon="bi-people" primary_url=create_url primary_label="New Admission" primary_icon="bi-person-plus" only %}
+
+<form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
+  {% include "partials/_student_search.html" %}
+  <div class="col-12 col-md-3 search-field"><i class="bi bi-telephone"></i><input class="form-control" name="q_phone" value="{{ request.GET.q_phone }}" placeholder="Parent phone" aria-label="Search by parent phone" autocomplete="off"></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="class" aria-label="Class"><option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:"d" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="gender" aria-label="Gender"><option value="">Boys &amp; Girls</option>
+    <option value="M" {% if gender == 'M' %}selected{% endif %}>Boys</option><option value="F" {% if gender == 'F' %}selected{% endif %}>Girls</option></select></div>
+  <div class="col-12 col-md-3"><select class="form-select" name="status" aria-label="Status"><option value="all" {% if status == 'all' %}selected{% endif %}>Any status</option>
+    {% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <noscript><div class="col-12 d-grid"><button class="btn btn-outline-primary" type="submit">Filter</button></div></noscript>
+</div></div></form>
+
+<div data-live-results>
+<div class="st-sum">
+  <div><span>Students shown</span><strong>{{ counts.total }}</strong></div>
+  <div><span>Boys</span><strong>{{ counts.boys }}</strong></div>
+  <div><span>Girls</span><strong>{{ counts.girls }}</strong></div>
+</div>
+
+<div class="st-grid">
+  {% for s in page %}
+  <a class="st-card" href="{% url 'student_detail' s.pk %}">
+    <div class="st-top">
+      {% include "partials/_avatar.html" with student=s size="sm" only %}
+      <div class="st-name"><strong>{{ s.name }}</strong><small>{{ s.admission_no }}</small></div>
+      {% include "partials/_student_status.html" with status=s.status label=s.get_status_display only %}
+    </div>
+    <dl class="st-info">
+      <div><dt>Father</dt><dd>{{ s.father_name }}</dd></div>
+      <div><dt>Class</dt><dd>{{ s.school_class }}</dd></div>
+      <div><dt>Parent phone</dt><dd>{{ s.phone|default:"-" }}</dd></div>
+      <div><dt>Gender</dt><dd>{% include "partials/_gender_badge.html" with gender=s.gender only %}</dd></div>
+    </dl>
+  </a>
+  {% endfor %}
+</div>
+{% if not page.object_list %}<div class="card">{% include "partials/_empty_state.html" with icon="bi-people" message="No students found." button_url=create_url button_label="New Admission" button_icon="bi-person-plus" only %}</div>{% endif %}
+{% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

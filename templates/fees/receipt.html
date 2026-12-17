@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Receipt {{ payment.receipt_no }}{% endblock %}
+{% block extra_head %}<style>@page { size: A5 portrait; margin: 8mm; }</style>{% endblock %}
+{% block content %}
+<div class="no-print">
+{% url 'student_fees' student.pk as back_url %}
+{% include "partials/_page_header.html" with title="Fee Receipt" icon="bi-receipt" subtitle=payment.receipt_no s1_url=back_url s1_label="Back" s1_icon="bi-arrow-left" show_print=True only %}
+</div>
+<div class="doc-sheet doc-receipt">
+  <div class="doc-head">
+    {% if SCHOOL_LOGO %}<img src="{{ SCHOOL_LOGO }}" alt="" class="doc-logo"><br>{% endif %}
+    <h4 class="doc-school">{{ SCHOOL_NAME }}</h4>
+    {% if SCHOOL_ADDRESS %}<div class="doc-meta">{{ SCHOOL_ADDRESS }}</div>{% endif %}
+    {% if SCHOOL_PHONE or SCHOOL_EMAIL %}<div class="doc-meta">{% if SCHOOL_PHONE %}Phone: {{ SCHOOL_PHONE }}{% endif %}{% if SCHOOL_PHONE and SCHOOL_EMAIL %} &middot; {% endif %}{{ SCHOOL_EMAIL }}</div>{% endif %}
+    <div class="doc-title">FEE RECEIPT</div>
+  </div>
+
+  <div class="doc-strip"><span>Receipt No: {{ payment.receipt_no }}</span><span>Date: {{ payment.paid_on|date:"d M Y" }}</span></div>
+
+  <div class="doc-grid">
+    <div class="f"><span>Student</span><strong>{{ student.name }}</strong></div>
+    <div class="f"><span>Admission No</span><strong>{{ student.admission_no }}</strong></div>
+    <div class="f"><span>Father</span><strong>{{ student.father_name }}</strong></div>
+    <div class="f"><span>Class</span><strong>{{ student.school_class }}</strong></div>
+    
+  </div>
+
+  <table class="doc-table">
+    <thead><tr><th>Fee</th><th class="num" style="width:30%">Received ({{ CURRENCY }})</th></tr></thead>
+    <tbody>
+    {% for i in items %}<tr><td>{{ i.student_fee.fee_type }}{% if i.student_fee.session %} <span class="doc-meta">({{ i.student_fee.session }})</span>{% endif %}{% if i.student_fee.remarks %} <span class="doc-meta">({{ i.student_fee.remarks }})</span>{% endif %}</td><td class="num">{{ i.amount|money }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <div class="doc-received"><span class="lbl">Amount Received</span><span class="amt">{{ CURRENCY }} {{ total|money }}</span></div>
+  <div class="doc-line"><span>Balance Due</span><strong>{{ CURRENCY }} {{ balance|money }}</strong></div>
+  {% with words=total|amount_in_words %}{% if words %}<div class="doc-words">Amount in words: <strong>{{ words }} Only</strong></div>{% endif %}{% endwith %}
+
+  <div class="doc-sign"><span>Parent</span><span>Accountant</span></div>
+  <div class="doc-foot">Computer generated receipt</div>
+</div>
+{% endblock %}

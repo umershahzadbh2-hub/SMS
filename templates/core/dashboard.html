@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% load static ui_tags %}
+{% block extra_head %}<style>
+  .db-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:.5rem; margin-bottom:1rem; }
+  .db-head h3 { margin:0; font-weight:700; }
+  .db-money { background:linear-gradient(135deg,var(--sidebar-bg,#14223f),var(--brand,#1e4fa3)); color:#fff; border-radius:var(--radius); padding:1.25rem 1.4rem; margin-bottom:.9rem; }
+  .db-figs { display:flex; flex-wrap:wrap; gap:1rem 2.5rem; }
+  .db-figs span { display:block; font-size:.82rem; opacity:.8; }
+  .db-figs strong { font-size:1.75rem; font-variant-numeric:tabular-nums; }
+  .db-track { height:8px; border-radius:8px; background:rgba(255,255,255,.2); margin:1rem 0 .4rem; overflow:hidden; }
+  .db-track i { display:block; height:100%; background:var(--accent); }
+  .db-money small { opacity:.85; }
+  .db-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.75rem; margin-bottom:.9rem; }
+  .db-fact { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:.85rem 1rem; }
+  .db-fact span { display:block; color:var(--muted); font-size:.82rem; }
+  .db-fact strong { font-size:1.5rem; font-variant-numeric:tabular-nums; }
+  .db-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.25rem; }
+  .db-actions .btn { flex:1 1 150px; padding:.6rem; }
+  .db-due { margin-bottom:.9rem; }
+  .db-due div:first-child { display:flex; justify-content:space-between; gap:1rem; font-size:.9rem; margin-bottom:.3rem; }
+  .db-due .bar { height:8px; border-radius:8px; background:var(--bg); overflow:hidden; }
+  .db-due .bar i { display:block; height:100%; background:var(--accent); }
+</style>{% endblock %}
+{% block content %}
+{% now "G" as hour_now %}
+{% if backup_reminder %}
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 no-print"><span><i class="bi bi-exclamation-triangle"></i> {{ backup_reminder }} Please back up your data.</span><a class="btn btn-sm btn-warning" href="{% url 'backup' %}">Backup now</a></div>
+{% endif %}
+<div class="db-head">
+  <h3>{% if hour_now|add:0 < 12 %}Good morning{% elif hour_now|add:0 < 17 %}Good afternoon{% else %}Good evening{% endif %}, {% firstof user.first_name user.username|capfirst %}</h3>
+  <div class="text-muted">{{ today|date:"l, d F Y" }}</div>
+</div>
+
+<section class="db-money" aria-label="Fee summary">
+  <div class="db-figs">
+    <div><span>Collected this month</span><strong>{{ CURRENCY }} {{ collected_month|money }}</strong></div>
+    <div><span>Total pending</span><strong>{{ CURRENCY }} {{ pending_total|money }}</strong></div>
+  </div>
+  <div class="db-track" aria-hidden="true"><i style="width:{{ recovery }}%"></i></div>
+  <small>{{ recovery }}% of all charged fees received ({{ CURRENCY }} {{ received|money }} of {{ CURRENCY }} {{ charged|money }})</small>
+</section>
+
+<div class="db-grid">
+  <div class="db-fact"><span>Students</span><strong>{{ stats.total }}</strong></div>
+  <div class="db-fact"><span>Boys</span><strong class="text-boys">{{ stats.boys }}</strong></div>
+  <div class="db-fact"><span>Girls</span><strong class="text-girls">{{ stats.girls }}</strong></div>
+  <div class="db-fact"><span>Classes</span><strong>{{ classes_count }}</strong></div>
+</div>
+
+<div class="db-actions">
+  <a href="{% url 'student_create' %}" class="btn btn-primary"><i class="bi bi-person-plus"></i> New Admission</a>
+  <a href="{% url 'fee_assign' %}" class="btn btn-outline-primary"><i class="bi bi-plus-circle"></i> Assign Fee</a>
+  <a href="{% url 'fee_list' %}" class="btn btn-outline-primary"><i class="bi bi-cash-stack"></i> Student Fees</a>
+  <a href="{% url 'exam_list' %}" class="btn btn-outline-primary"><i class="bi bi-journal-text"></i> Exams &amp; Results</a>
+</div>
+
+<div class="row g-3 mb-4 chart-row">
+  <div class="col-lg-7"><div class="card h-100">
+    <div class="card-header">Fee collected, last 6 months</div>
+    <div class="card-body">
+      <div class="chart-box" id="fee-chart-box" data-currency="{{ CURRENCY }}" hidden><canvas id="fee-chart" aria-label="Fee collected per month" role="img"></canvas></div>
+      <div class="empty-block" id="fee-chart-empty" hidden><i class="bi bi-bar-chart"></i><p>No payments received in the last 6 months.</p></div>
+    </div>
+  </div></div>
+  <div class="col-lg-5"><div class="card h-100">
+    <div class="card-header">Pending fees by class</div>
+    <div class="card-body">
+      {% for r in pending_rows %}
+      <div class="db-due"><div><span>{{ r.name }}</span><strong>{{ CURRENCY }} {{ r.total|money }}</strong></div><div class="bar"><i style="width:{{ r.pct }}%"></i></div></div>
+      {% empty %}
+      <div class="empty-block"><i class="bi bi-check2-circle"></i><p>No pending fees.</p></div>
+      {% endfor %}
+    </div>
+  </div></div>
+</div>
+{{ fee_chart|json_script:"fee-chart-data" }}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Classes <span class="badge text-bg-secondary ms-1">{{ classes_count }}</span></span>
+        <span class="legend small text-muted"><i class="dot dot-boys"></i>Boys <i class="dot dot-girls"></i>Girls</span>
+      </div>
+      {% if classes %}
+      <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead class="table-light"><tr><th>Class</th><th class="text-center">Boys</th><th class="text-center">Girls</th><th class="text-center">Total</th><th class="d-none d-sm-table-cell gender-col">Ratio</th></tr></thead>
+        <tbody>
+        {% for c in classes %}
+          <tr>
+            <td><a href="{% url 'class_detail' c.pk %}" class="fw-semibold text-decoration-none">{{ c }}</a></td>
+            <td class="text-center">{{ c.boys }}</td><td class="text-center">{{ c.girls }}</td><td class="text-center fw-semibold">{{ c.total }}</td>
+            <td class="d-none d-sm-table-cell">
+              <div class="gender-bar" title="{{ c.boys }} boys, {{ c.girls }} girls">
+                {% if c.total %}<span class="gb-boys" style="width:{% widthratio c.boys c.total 100 %}%"></span><span class="gb-girls" style="width:{% widthratio c.girls c.total 100 %}%"></span>{% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody></table></div>
+      {% else %}
+      <div class="empty-block"><i class="bi bi-building"></i><p>No classes yet.</p><a href="{% url 'class_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add a class</a></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <div class="card-header">Recent Admissions</div>
+      {% if recent_students %}
+      <ul class="list-group list-group-flush">
+      {% for s in recent_students %}
+        <li class="list-group-item dash-row">
+          <span class="initials">{{ s.name|first|upper }}</span>
+          <a href="{% url 'student_detail' s.pk %}" class="dash-main text-decoration-none"><strong>{{ s.name }}</strong><small class="text-muted">{{ s.school_class }}</small></a>
+          <span class="dash-side text-muted small">{{ s.admission_date|date:"d M Y" }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-block"><i class="bi bi-person-plus"></i><p>No admissions yet.</p><a href="{% url 'student_create' %}" class="btn btn-primary btn-sm">New Admission</a></div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-header">Recent Payments</div>
+      {% if recent_payments %}
+      <ul class="list-group list-group-flush">
+      {% for p in recent_payments %}
+        <li class="list-group-item dash-row">
+          <span class="initials">{{ p.student_fee.student.name|first|upper }}</span>
+          <a href="{% url 'receipt' p.pk %}" class="dash-main text-decoration-none"><strong>{{ p.student_fee.student.name }}</strong><small class="text-muted">{{ p.student_fee.fee_type }}</small></a>
+          <span class="dash-side fw-semibold">{{ CURRENCY }} {{ p.amount|money }}</span>
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-block"><i class="bi bi-receipt"></i><p>No payments yet.</p><a href="{% url 'fee_list' %}" class="btn btn-primary btn-sm">Go to Student Fees</a></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static_v 'vendor/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+  if (typeof Chart === "undefined") return;
+  var css = getComputedStyle(document.documentElement);
+  var v = function (n) { return css.getPropertyValue(n).trim(); };
+  var brand = v("--brand"), muted = v("--muted"), border = v("--border");
+  var read = function (id) { var el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; };
+  var money = function (n) { return Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); };
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.color = muted;
+
+  function build(boxId, canvasId, data, color, horizontal) {
+    var box = document.getElementById(boxId);
+    if (!box || !data || !data.labels.length) return null;
+    var cur = box.dataset.currency || "";
+    if (horizontal) box.style.height = Math.max(240, data.labels.length * 34 + 60) + "px";
+    var money_axis = horizontal ? "x" : "y";
+    var scales = { x: { grid: { display: horizontal, color: border }, border: { display: false } },
+                   y: { grid: { display: !horizontal, color: border }, border: { display: false } } };
+    scales[money_axis].beginAtZero = true;
+    scales[money_axis].ticks = { callback: function (n) { return money(n); } };
+    return new Chart(document.getElementById(canvasId), {
+      type: "bar",
+      data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: color, borderRadius: 6, maxBarThickness: 38 }] },
+      options: {
+        indexAxis: horizontal ? "y" : "x", responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return " " + cur + " " + money(c.parsed[money_axis]); } } } },
+        scales: scales
+      }
+    });
+  }
+
+  var fee = read("fee-chart-data");
+  var feeBox = document.getElementById("fee-chart-box"), feeEmpty = document.getElementById("fee-chart-empty");
+  if (feeBox && fee) {
+    var any = fee.values.some(function (x) { return x > 0; });
+    feeBox.hidden = !any; feeEmpty.hidden = any;
+    if (any) build("fee-chart-box", "fee-chart", fee, brand, false);
+  }
+})();
+</script>
+{% endblock %}

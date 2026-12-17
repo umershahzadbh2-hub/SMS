@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Student Fees{% endblock %}
+{% block extra_head %}<style>
+  .fl-sum { padding:1.2rem 1.4rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg,#14223f),var(--brand,#1e4fa3)); border-bottom:4px solid var(--accent); }
+  .fl-figs { display:flex; flex-wrap:wrap; gap:.8rem 2.5rem; }
+  .fl-figs span { display:block; font-size:.82rem; opacity:.8; }
+  .fl-figs strong { font-size:1.6rem; font-variant-numeric:tabular-nums; }
+  .fl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:.9rem; }
+  .fl-card { display:flex; flex-direction:column; gap:.75rem; padding:1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+  .fl-top { display:flex; align-items:center; gap:.75rem; }
+  .fl-name { flex:1; min-width:0; }
+  .fl-name a { display:block; font-weight:700; font-size:1.05rem; text-decoration:none; overflow-wrap:anywhere; }
+  .fl-name small { color:var(--muted); }
+  .fl-chips { display:flex; flex-wrap:wrap; gap:.35rem; }
+  .fl-chips a { padding:.15rem .6rem; border-radius:999px; background:var(--brand-soft); color:var(--brand); font-size:.78rem; text-decoration:none; }
+  .fl-nums { display:flex; justify-content:space-between; gap:.5rem; font-variant-numeric:tabular-nums; }
+  .fl-nums span { display:block; font-size:.76rem; color:var(--muted); }
+  .fl-bar { height:8px; border-radius:8px; background:var(--bg); overflow:hidden; }
+  .fl-bar i { display:block; height:100%; background:var(--accent); }
+  .fl-actions { display:flex; gap:.5rem; margin-top:auto; }
+  .fl-actions .btn { flex:1; }
+</style>{% endblock %}
+{% block content %}
+{% url 'fee_assign' as assign_url %}
+{% include "partials/_page_header.html" with title="Student Fees" icon="bi-cash-coin" primary_url=assign_url primary_label="Assign Fee" primary_icon="bi-plus-lg" only %}
+
+<form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
+  {% include "partials/_student_search.html" %}
+  <div class="col-6 col-md-3"><select class="form-select" name="session" aria-label="Session"><option value="all" {% if selected_session == 'all' %}selected{% endif %}>All sessions</option>
+    {% for s in sessions %}<option value="{{ s.pk }}" {% if selected_session == s.pk|stringformat:"d" %}selected{% endif %}>Session {{ s }}{% if s.is_current %} (current){% endif %}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="class" aria-label="Class"><option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:"d" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="fee_type" aria-label="Fee type"><option value="">All fee types</option>
+    {% for t in fee_types %}<option value="{{ t.pk }}" {% if selected_type == t.pk|stringformat:"d" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="status" aria-label="Status"><option value="">Any status</option>
+    <option value="unpaid" {% if status == 'unpaid' %}selected{% endif %}>Not fully paid</option>
+    <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+    <option value="partial" {% if status == 'partial' %}selected{% endif %}>Partial</option>
+    <option value="paid" {% if status == 'paid' %}selected{% endif %}>Paid</option></select></div>
+  <noscript><div class="col-12 d-grid"><button class="btn btn-outline-primary" type="submit">Filter</button></div></noscript>
+</div></div></form>
+
+<div data-live-results>
+<div class="fl-sum"><div class="fl-figs">
+  <div><span>Charged</span><strong>{{ CURRENCY }} {{ totals.amount|money }}</strong></div>
+  <div><span>Received</span><strong>{{ CURRENCY }} {{ totals.paid|money }}</strong></div>
+  <div><span>Balance</span><strong>{{ CURRENCY }} {{ totals.balance|money }}</strong></div>
+</div></div>
+
+<div class="fl-grid">
+  {% for g in page %}
+  <div class="fl-card">
+    <div class="fl-top">
+      {% include "partials/_avatar.html" with student=g.student size="sm" only %}
+      <div class="fl-name"><a href="{% url 'student_detail' g.student.pk %}">{{ g.student.name }}</a><small>{{ g.student.admission_no }}, class {{ g.student.school_class }}, session {{ g.session|default:"-" }}</small></div>
+      {% include "partials/_fee_status.html" with status=g.status only %}
+    </div>
+    <div class="fl-chips">{% for f in g.fees %}<a href="{% url 'fee_detail' f.pk %}">{{ f.fee_type }}</a>{% endfor %}</div>
+    <div class="fl-nums">
+      <div><span>Amount</span><strong>{{ g.amount|money }}</strong></div>
+      <div><span>Paid</span><strong class="val-paid">{{ g.paid|money }}</strong></div>
+      <div class="text-end"><span>Balance</span><strong class="val-due">{{ g.balance|money }}</strong></div>
+    </div>
+    <div class="fl-bar" aria-hidden="true"><i style="width:{% if g.amount %}{% widthratio g.paid g.amount 100 %}{% else %}0{% endif %}%"></i></div>
+    <div class="fl-actions">
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'student_fees' g.student.pk %}{% if g.session %}?session={{ g.session.pk }}{% endif %}">View fees</a>
+      {% if g.balance > 0 %}<a class="btn btn-sm btn-primary" href="{% url 'student_receive' g.student.pk %}"><i class="bi bi-cash-coin"></i> Receive</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% if not page.object_list %}<div class="card">{% include "partials/_empty_state.html" with icon="bi-cash-coin" message="No fees found." button_url=assign_url button_label="Assign Fee" button_icon="bi-plus-lg" only %}</div>{% endif %}
+{% include "partials/_pagination.html" %}
+</div>
+{% endblock %}

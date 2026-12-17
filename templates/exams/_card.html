@@ -1,0 +1,44 @@
+{% load ui_tags %}
+<div class="doc-sheet doc-card">
+  {% if SCHOOL_LOGO %}<img src="{{ SCHOOL_LOGO }}" alt="" class="doc-watermark">{% endif %}
+  <div class="doc-head">
+    {% if SCHOOL_LOGO %}<img src="{{ SCHOOL_LOGO }}" alt="" class="doc-logo"><br>{% endif %}
+    <h3 class="doc-school">{{ SCHOOL_NAME }}</h3>
+    {% if SCHOOL_ADDRESS %}<div class="doc-meta">{{ SCHOOL_ADDRESS }}</div>{% endif %}
+    {% if SCHOOL_PHONE or SCHOOL_EMAIL %}<div class="doc-meta">{% if SCHOOL_PHONE %}Phone: {{ SCHOOL_PHONE }}{% endif %}{% if SCHOOL_PHONE and SCHOOL_EMAIL %} &middot; {% endif %}{{ SCHOOL_EMAIL }}</div>{% endif %}
+    <div class="doc-title">RESULT CARD</div>
+  </div>
+
+  <div class="doc-strip"><span>{{ card.exam.name }}</span><span>Class: {{ card.exam.school_class }}</span></div>
+
+  <div class="doc-grid">
+    <div class="f"><span>Name</span><strong>{{ card.student.name }}</strong></div>
+    <div class="f"><span>Admission No</span><strong>{{ card.student.admission_no }}</strong></div>
+    <div class="f"><span>Father</span><strong>{{ card.student.father_name }}</strong></div>
+    <div class="f"><span>Class</span><strong>{{ card.exam.school_class }}</strong></div>
+  </div>
+
+  <table class="doc-table">
+    <thead><tr><th>Subject</th><th class="ctr">Total Marks</th><th class="ctr">Obtained</th><th class="ctr">Grade</th></tr></thead>
+    <tbody>
+    {% for row in card.rows %}
+      <tr><td>{{ row.subject.name }}</td><td class="ctr">{{ row.total }}</td>
+        <td class="ctr">{% if row.obtained is None %}-{% elif row.passed is False %}<span class="mark-fail">{{ row.obtained|money }}</span>{% else %}{{ row.obtained|money }}{% endif %}</td>
+        <td class="ctr">{{ row.grade }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td>Total</td><td class="ctr">{{ card.total }}</td><td class="ctr">{{ card.obtained|money }}</td><td class="ctr">{{ card.grade }}</td></tr></tfoot>
+  </table>
+
+  <div class="doc-summary">
+    <div><div class="k">Percentage</div><div class="v">{{ card.percentage }}%</div></div>
+    <div><div class="k">Grade</div><div class="v">{{ card.grade }}</div></div>
+    <div><div class="k">Result</div><div class="v {% if card.outcome == 'Pass' %}v-pass{% elif card.outcome == 'Fail' %}v-fail{% endif %}">{{ card.outcome }}</div></div>
+    <div><div class="k">Position</div><div class="v">{% if card.position %}{{ card.position }}{% else %}-{% endif %}</div></div>
+  </div>
+  <div class="doc-note">* Marks below the pass mark.</div>
+
+  <div class="doc-remarks">Remarks:</div>
+
+  <div class="doc-sign"><span>Class Teacher</span><span>Principal{% if PRINCIPAL_NAME %} ({{ PRINCIPAL_NAME }}){% endif %}</span></div>
+</div>

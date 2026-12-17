@@ -1,0 +1,6 @@
+{% comment %} Usage: {% include "partials/_empty_state.html" with icon="bi-people" message="No students yet." button_url=... button_label="..." button_icon="bi-plus-lg" only %} {% endcomment %}
+<div class="empty-block">
+  <i class="bi {{ icon|default:'bi-inbox' }}"></i>
+  <p>{{ message }}</p>
+  {% if button_url %}<a class="btn btn-sm btn-primary" href="{{ button_url }}">{% if button_icon %}<i class="bi {{ button_icon }}"></i> {% endif %}{{ button_label }}</a>{% endif %}
+</div>

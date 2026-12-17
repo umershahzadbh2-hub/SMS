@@ -1,0 +1,20 @@
+{% comment %}
+Usage: {% include "partials/_page_header.html" with title="Students" subtitle="optional" primary_url=... primary_label="New" primary_icon="bi-plus-lg" only %}
+Optional: icon, subtitle, subtitle2, tag, tag_tone (success/secondary/warning/danger/info), primary_*, s1_*, s2_* (outline buttons: _url _label _icon), edit_url, delete_url, show_print.
+{% endcomment %}
+<div class="page-head">
+  <div class="page-head-text">
+    <h3 class="page-title">{% if icon %}<i class="bi {{ icon }} page-title-icon"></i>{% endif %}<span>{{ title }}</span>{% if tag %} <span class="badge text-bg-{{ tag_tone|default:'secondary' }} align-middle">{{ tag }}</span>{% endif %}</h3>
+    {% if subtitle or subtitle2 %}<div class="page-sub">{{ subtitle }}{% if subtitle and subtitle2 %} &middot; {% endif %}{{ subtitle2 }}</div>{% endif %}
+  </div>
+  {% if primary_url or s1_url or s2_url or edit_url or delete_url or show_print %}
+  <div class="page-actions no-print">
+    {% if s1_url %}<a class="btn btn-outline-secondary" href="{{ s1_url }}">{% if s1_icon %}<i class="bi {{ s1_icon }}"></i> {% endif %}{{ s1_label }}</a>{% endif %}
+    {% if s2_url %}<a class="btn btn-outline-secondary" href="{{ s2_url }}">{% if s2_icon %}<i class="bi {{ s2_icon }}"></i> {% endif %}{{ s2_label }}</a>{% endif %}
+    {% if show_print %}<button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>{% endif %}
+    {% if edit_url %}<a class="btn btn-outline-secondary" href="{{ edit_url }}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+    {% if delete_url %}<a class="btn btn-outline-danger" href="{{ delete_url }}"><i class="bi bi-trash"></i> Delete</a>{% endif %}
+    {% if primary_url %}<a class="btn btn-primary" href="{{ primary_url }}">{% if primary_icon %}<i class="bi {{ primary_icon }}"></i> {% endif %}{{ primary_label }}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>

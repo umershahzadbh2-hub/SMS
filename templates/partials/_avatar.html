@@ -1,0 +1,2 @@
+{% comment %} Round avatar: photo if present, else coloured initial. size = sm / md / lg (default md). Pass student=... {% endcomment %}
+{% if student.photo %}<img src="{{ student.photo.url }}" alt="" class="stu-avatar stu-avatar-{{ size|default:'md' }}">{% else %}<span class="stu-avatar stu-avatar-{{ size|default:'md' }} av-{{ student.pk|stringformat:'d'|slice:'-1:' }}" aria-hidden="true">{{ student.name|first|upper }}</span>{% endif %}

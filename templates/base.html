@@ -1,0 +1,33 @@
+{% load static ui_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} | {{ SCHOOL_NAME }}</title>
+  <link href="{% static_v 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static_v 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static_v 'css/app.css' %}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% include 'partials/_sidebar.html' %}
+
+<header class="app-topbar d-md-none no-print">
+  <button type="button" class="topbar-btn" onclick="toggleSidebar()" aria-label="Open menu" aria-controls="sidebar"><i class="bi bi-list"></i></button>
+  <a class="topbar-title d-flex align-items-center gap-2" href="{% url 'dashboard' %}">{% if SCHOOL_LOGO %}<img src="{{ SCHOOL_LOGO }}" alt="" class="topbar-logo">{% endif %}<span class="text-truncate">{{ SCHOOL_NAME }}</span></a>
+</header>
+
+<main class="app-main">
+  {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show no-print" role="alert">
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{% static_v 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static_v 'js/search.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

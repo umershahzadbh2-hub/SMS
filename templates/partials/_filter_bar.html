@@ -1,0 +1,4 @@
+<div class="card filter-card mb-3 no-print" data-filter="{{ target }}"><div class="card-body"><div class="row g-2">
+  {% if by_student %}{% include "partials/_student_search.html" %}{% else %}<div class="col-12 col-md-6 search-field"><i class="bi bi-search"></i><input class="form-control" data-field="name" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off"></div>{% endif %}
+  <div class="col-12 text-muted small d-none" data-no-match>No match found.</div>
+</div></div></div>

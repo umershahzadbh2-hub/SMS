@@ -1,0 +1,2 @@
+{% comment %} Student status badge. status = active / left / passed, label = get_status_display. {% endcomment %}
+{% if status == 'active' %}<span class="badge text-bg-success">{{ label|default:"Active" }}</span>{% elif status == 'passed' %}<span class="badge text-bg-info">{{ label|default:"Passed out" }}</span>{% else %}<span class="badge text-bg-secondary">{{ label|default:status }}</span>{% endif %}

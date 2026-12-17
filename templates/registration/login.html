@@ -1,0 +1,99 @@
+{% load static ui_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | {{ SCHOOL_NAME }}</title>
+  <link href="{% static_v 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static_v 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static_v 'css/app.css' %}" rel="stylesheet">
+</head>
+<body class="login-body">
+<div class="login-shell">
+
+  <aside class="login-brand">
+    <div class="login-brand-inner">
+      {% if SCHOOL_LOGO %}
+        <div class="login-logo"><img src="{{ SCHOOL_LOGO }}" alt=""></div>
+      {% else %}
+        <div class="login-logo login-logo-mono"><i class="bi bi-mortarboard-fill"></i></div>
+      {% endif %}
+      <h1>{{ SCHOOL_NAME }}</h1>
+      <p>{{ SCHOOL_TAGLINE|default:"School Management System" }}</p>
+    </div>
+    <div class="login-brand-foot">&copy; {% now "Y" %} {{ SCHOOL_NAME }}</div>
+  </aside>
+
+  <main class="login-panel">
+    <div class="login-card">
+      <h2 class="login-title">Welcome back</h2>
+      <p class="login-sub">Sign in to your account to continue.</p>
+
+      {% if form.errors %}
+        <div class="login-error" role="alert"><i class="bi bi-exclamation-circle-fill"></i><span>Wrong username or password.</span></div>
+      {% endif %}
+
+      <form method="post">{% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="id_username">Username</label>
+          <div class="input-group login-input">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" name="username" id="id_username" class="form-control" value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" autofocus required>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="id_password">Password</label>
+          <div class="input-group login-input">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" name="password" id="id_password" class="form-control" autocomplete="current-password" required>
+            <button type="button" class="btn btn-outline-secondary" id="togglePassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye"></i></button>
+          </div>
+          <div class="login-caps" id="capsHint" role="status"><i class="bi bi-exclamation-triangle-fill"></i> Caps Lock is on</div>
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-100 login-submit" type="submit" id="loginBtn"><span class="login-submit-label">Sign in</span></button>
+      </form>
+      {# Developer ka naam aur number yahan se badlein #}
+      <p class="text-center text-muted small mt-3 mb-0">Developed by Temporary | 03001234567</p>
+    </div>
+    <div class="login-panel-foot">&copy; {% now "Y" %} {{ SCHOOL_NAME }}</div>
+  </main>
+
+</div>
+<script>
+  (function () {
+    var form = document.querySelector('form');
+    var loginBtn = document.getElementById('loginBtn');
+    var caps = document.getElementById('capsHint');
+    var pw = document.getElementById('id_password');
+    if (form && loginBtn) {
+      form.addEventListener('submit', function () {
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Signing in\u2026';
+      });
+    }
+    if (pw && caps) {
+      var check = function (e) {
+        if (e.getModifierState) caps.classList.toggle('show', e.getModifierState('CapsLock'));
+      };
+      pw.addEventListener('keydown', check);
+      pw.addEventListener('keyup', check);
+      pw.addEventListener('blur', function () { caps.classList.remove('show'); });
+    }
+  })();
+  (function () {
+    var btn = document.getElementById('togglePassword');
+    var input = document.getElementById('id_password');
+    if (!btn || !input) return;
+    btn.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.firstElementChild.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+      input.focus();
+    });
+  })();
+</script>
+</body>
+</html>

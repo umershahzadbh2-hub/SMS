@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Sessions{% endblock %}
+{% block extra_head %}<style>
+  .se-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:.9rem; }
+  .se-card { display:flex; flex-direction:column; gap:.75rem; padding:1rem 1.1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+  .se-card.now { color:#fff; border:0; border-bottom:4px solid var(--accent); background:linear-gradient(135deg,var(--sidebar-bg),var(--brand)); }
+  .se-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+  .se-top strong { font-size:1.9rem; font-variant-numeric:tabular-nums; }
+  .se-nums { display:flex; justify-content:space-between; gap:.75rem; font-variant-numeric:tabular-nums; }
+  .se-nums span { display:block; font-size:.76rem; opacity:.75; }
+  .se-actions { display:flex; gap:.5rem; margin-top:auto; }
+  .se-actions form { flex:1; display:grid; }
+  .se-add .card-header { font-weight:700; }
+  .se-steps { margin:0; padding-left:1.2rem; font-size:.88rem; color:var(--muted); }
+  .se-steps li { margin-bottom:.3rem; }
+</style>{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title="Sessions" icon="bi-calendar3" only %}
+{% include "partials/_filter_bar.html" with target="#sessionRows" placeholder="Session year" %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="se-list" id="sessionRows">
+    {% for s in sessions %}
+      <div class="se-card{% if s.is_current %} now{% endif %}" data-row data-name="{{ s }}">
+        <div class="se-top"><strong>{{ s }}</strong>{% if s.is_current %}<span class="badge text-bg-light">Current session</span>{% endif %}</div>
+        <div class="se-nums">
+          <div><span>Fees assigned</span><strong>{{ s.fee_count }}</strong></div>
+          <div class="text-end"><span>Total charged</span><strong>{{ CURRENCY }} {{ s.charged|default:0|money }}</strong></div>
+        </div>
+        {% if not s.is_current %}
+        <div class="se-actions">
+          <form method="post" action="{% url 'session_set_current' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Make current</button></form>
+          {% if not s.fee_count %}<a class="btn btn-sm btn-outline-danger" href="{% url 'session_delete' s.pk %}" title="Delete" aria-label="Delete session {{ s }}"><i class="bi bi-trash"></i></a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+    </div>
+    {% if not sessions %}<div class="card">{% include "partials/_empty_state.html" with icon="bi-calendar3" message="No sessions yet. Add one using the form." only %}</div>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card se-add mb-3"><div class="card-header"><i class="bi bi-plus-circle"></i> Add Session</div><div class="card-body">
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row g-3 mb-3">{% for field in form %}{% include "partials/_field.html" with field=field col="col-12" only %}{% endfor %}</div>
+        <div class="d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add session</button></div>
+      </form>
+    </div></div>
+    <div class="card se-add"><div class="card-header"><i class="bi bi-info-circle"></i> Every January</div><div class="card-body">
+      <ol class="se-steps">
+        <li>Add the new year above.</li>
+        <li>Press <strong>Make current</strong>.</li>
+        <li>Use <strong>Assign Fee</strong>. Annual Fund, Paper Fund, etc. can be assigned again. One-time fees are never repeated.</li>
+      </ol>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

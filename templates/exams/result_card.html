@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Result Card - {{ card.student.name }}{% endblock %}
+{% block extra_head %}<style>@page { size: A4 portrait; margin: 10mm; }</style>{% endblock %}
+{% block content %}
+<div class="no-print">
+{% url 'exam_detail' exam.pk as back_url %}
+{% include "partials/_page_header.html" with title="Result Card" icon="bi-file-earmark-text" subtitle=card.student.name s1_url=back_url s1_label="Back to exam" s1_icon="bi-arrow-left" show_print=True only %}
+</div>
+{% include "exams/_card.html" %}
+{% endblock %}

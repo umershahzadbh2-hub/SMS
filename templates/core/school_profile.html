@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}School Profile{% endblock %}
+{% block extra_head %}<style>
+  .sp-hero { display:flex; flex-wrap:wrap; align-items:center; gap:1.1rem; padding:1.4rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg,#14223f),var(--brand,#1e4fa3)); border-bottom:4px solid var(--accent); }
+  .sp-logo { width:88px; height:88px; flex:none; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--brand); font-size:2.2rem; }
+  .sp-logo img { width:100%; height:100%; object-fit:contain; }
+  .sp-hero h4 { color:#fff !important; margin:0; font-weight:700; overflow-wrap:anywhere; }
+  .sp-hero p { margin:.15rem 0 0; opacity:.85; overflow-wrap:anywhere; }
+  .sp-section .card-header { font-weight:700; }
+  .sp-section .card-header i { color:var(--brand); margin-right:.45rem; }
+  .sp-foot { display:flex; gap:.5rem; justify-content:flex-end; margin-bottom:1rem; }
+</style>{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title=title icon="bi-building" s1_url=cancel_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+
+<div class="sp-hero">
+  <div class="sp-logo" id="spLogo">{% if SCHOOL_LOGO %}<img src="{{ SCHOOL_LOGO }}" alt="School logo">{% else %}<i class="bi bi-mortarboard"></i>{% endif %}</div>
+  <div>
+    <h4 data-mirror="id_name">{{ form.name.value|default:"" }}</h4>
+    <p data-mirror="id_tagline">{{ form.tagline.value|default:"" }}</p>
+    <p class="small" data-mirror="id_address">{{ form.address.value|default:"" }}</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="card mb-3 sp-section"><div class="card-header"><i class="bi bi-building"></i>School identity</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.name col="col-md-6" only %}
+    {% include "partials/_field.html" with field=form.tagline col="col-md-6" only %}
+    <div class="col-12{% if form.logo.errors %} has-error{% endif %}">
+      <label class="form-label fw-semibold small" for="id_logo">Logo</label>
+      <input type="file" class="form-control" name="logo" id="id_logo" accept="image/*">
+      <div class="form-text">{{ form.logo.help_text }}</div>
+      {% if SCHOOL_LOGO %}<div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="logo-clear" id="logo-clear_id"><label class="form-check-label small" for="logo-clear_id">Remove current logo</label></div>{% endif %}
+      {% for error in form.logo.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+    </div>
+  </div></div></div>
+
+  <div class="card mb-3 sp-section"><div class="card-header"><i class="bi bi-telephone"></i>Contact details</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.address col="col-12" only %}
+    {% include "partials/_field.html" with field=form.phone col="col-md-6" only %}
+    {% include "partials/_field.html" with field=form.email col="col-md-6" only %}
+  </div></div></div>
+
+  <div class="card mb-3 sp-section"><div class="card-header"><i class="bi bi-person-badge"></i>Office settings</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.principal_name col="col-md-6" only %}
+    {% include "partials/_field.html" with field=form.currency col="col-md-6" only %}
+  </div></div></div>
+
+  <div class="sp-foot">
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-check-lg"></i> Save changes</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.querySelectorAll("[data-mirror]").forEach((el) => {
+    const input = document.getElementById(el.dataset.mirror);
+    if (input) input.addEventListener("input", () => { el.textContent = input.value; });
+  });
+  document.getElementById("id_logo").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.alt = "New logo";
+    img.src = URL.createObjectURL(file);
+    document.getElementById("spLogo").replaceChildren(img);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block extra_head %}<style>
+  .sf-hero { display:flex; align-items:center; gap:1rem; padding:1.2rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg,#14223f),var(--brand,#1e4fa3)); border-bottom:4px solid var(--accent); }
+  .sf-photo { width:84px; height:84px; flex:none; border-radius:50%; background:#fff; color:var(--brand); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:2.2rem; }
+  .sf-photo img { width:100%; height:100%; object-fit:cover; }
+  .sf-hero h4 { color:#fff !important; margin:0; font-weight:700; overflow-wrap:anywhere; }
+  .sf-hero p { margin:.15rem 0 0; opacity:.85; }
+  .sf-section .card-header { font-weight:700; }
+  .sf-section .card-header i { color:var(--brand); margin-right:.45rem; }
+  .sf-foot { display:flex; gap:.5rem; justify-content:flex-end; margin-bottom:1rem; }
+</style>{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title=title icon="bi-person-plus" s1_url=cancel_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+
+<div class="sf-hero">
+  <div class="sf-photo" id="sfPhoto">{% if form.initial.photo %}<img src="{{ form.initial.photo.url }}" alt="Student photo">{% else %}<i class="bi bi-person"></i>{% endif %}</div>
+  <div><h4 id="sfName">{{ form.name.value|default:"Student name" }}</h4><p id="sfFather">{% if form.father_name.value %}Father: {{ form.father_name.value }}{% endif %}</p></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% if form.errors %}<div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> Please fix the fields marked below.</div>{% endif %}
+
+  <div class="card mb-3 sf-section"><div class="card-header"><i class="bi bi-person"></i>Student details</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.name col="col-md-6" only %}
+    {% include "partials/_field.html" with field=form.father_name col="col-md-6" only %}
+    {% include "partials/_field.html" with field=form.gender col="col-6" only %}
+    {% include "partials/_field.html" with field=form.date_of_birth col="col-6" only %}
+    <div class="col-12{% if form.photo.errors %} has-error{% endif %}">
+      <label class="form-label fw-semibold small" for="id_photo">Photo</label>
+      <input type="file" class="form-control" name="photo" id="id_photo" accept="image/*">
+      {% if form.initial.photo %}<div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="photo-clear" id="photo-clear_id"><label class="form-check-label small" for="photo-clear_id">Remove current photo</label></div>{% endif %}
+      {% for error in form.photo.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+    </div>
+  </div></div></div>
+
+  <div class="card mb-3 sf-section"><div class="card-header"><i class="bi bi-mortarboard"></i>Admission</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.school_class col="col-12 col-md-4" only %}
+    {% include "partials/_field.html" with field=form.admission_date col="col-6 col-md-4" only %}
+    {% include "partials/_field.html" with field=form.status col="col-6 col-md-4" only %}
+  </div></div></div>
+
+  <div class="card mb-3 sf-section"><div class="card-header"><i class="bi bi-telephone"></i>Contact</div><div class="card-body"><div class="row g-3">
+    {% include "partials/_field.html" with field=form.phone col="col-12" only %}
+    {% include "partials/_field.html" with field=form.address col="col-12" only %}
+  </div></div></div>
+
+  <div class="sf-foot">
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-check-lg"></i> Save student</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const show = (id, inputId, text) => {
+    const input = document.getElementById(inputId);
+    input.addEventListener("input", () => { document.getElementById(id).textContent = text(input.value.trim()); });
+  };
+  show("sfName", "id_name", (v) => v || "Student name");
+  show("sfFather", "id_father_name", (v) => v ? "Father: " + v : "");
+  document.getElementById("id_photo").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.alt = "New photo";
+    img.src = URL.createObjectURL(file);
+    document.getElementById("sfPhoto").replaceChildren(img);
+  });
+</script>
+{% endblock %}

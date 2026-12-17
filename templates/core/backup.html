@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Backup &amp; Restore{% endblock %}
+{% block content %}
+{% url 'dashboard' as dashboard_url %}
+{% include "partials/_page_header.html" with title="Backup & Restore" icon="bi-hdd" subtitle="Keep your school record safe" s1_url=dashboard_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+
+{% if age_days is None %}
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> No backup has been made yet. Press <strong>Backup now</strong>.</div>
+{% elif age_days >= 7 %}
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> The last backup is {{ age_days }} days old. Please make a new one.</div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body">
+  <h5 class="mb-1"><i class="bi bi-cloud-arrow-down"></i> Backup now</h5>
+  <p class="text-muted mb-3">Saves all students, fees, receipts, exams, users and photos in one zip file. Make a backup at the end of every day, then copy the file to a USB drive or another computer. A backup that stays only on this computer is lost if the computer breaks.</p>
+  <form method="post" action="{% url 'backup_create' %}">{% csrf_token %}
+    <button class="btn btn-primary" type="submit"><i class="bi bi-shield-check"></i> Backup now</button>
+  </form>
+</div></div>
+
+<div class="card mb-3"><div class="card-header fw-bold">Saved backups <span class="text-muted fw-normal small">(only the latest 3 are kept)</span></div>
+  <div class="card-body p-0">
+  {% if backups %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>File</th><th>Date</th><th>Size</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for b in backups %}
+      <tr>
+        <td class="text-break">{{ b.name }}</td>
+        <td>{{ b.created|date:"d M Y, h:i A" }}</td>
+        <td>{{ b.size|filesizeformat }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'backup_download' b.name %}"><i class="bi bi-download"></i> Download</a>
+          <form method="post" action="{% url 'backup_delete' b.name %}" class="d-inline" onsubmit="return confirm('Delete this backup file?');">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="text-muted p-3 mb-0">No backups yet.</p>
+  {% endif %}
+  </div>
+  <div class="card-footer small text-muted">Folder on this computer: {{ backup_dir }}</div>
+</div>
+
+{% if can_restore %}
+<div class="card border-danger mb-3"><div class="card-body">
+  <h5 class="mb-1 text-danger"><i class="bi bi-arrow-counterclockwise"></i> Restore</h5>
+  <p class="text-muted">Use this on a new computer or after a problem. <strong>All current data (students, fees, receipts, exams, users, passwords and photos) is replaced by the backup.</strong> Before restoring, the program saves a backup of the current data automatically (ending in <em>before-restore</em>), so a wrong restore can be undone. You will have to log in again afterwards.</p>
+  <form method="post" action="{% url 'backup_restore' %}" enctype="multipart/form-data" onsubmit="return confirm('All current data will be replaced by the backup. Continue?');">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small" for="id_saved">Saved backup on this computer</label>
+        <select class="form-select" name="saved" id="id_saved">
+          <option value="">-- choose --</option>
+          {% for b in backups %}<option value="{{ b.name }}">{{ b.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small" for="id_file">...or a backup file from USB / another PC</label>
+        <input class="form-control" type="file" name="file" id="id_file" accept=".zip">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold small" for="id_confirm">Type RESTORE to confirm</label>
+        <input class="form-control" type="text" name="confirm" id="id_confirm" autocomplete="off" required>
+      </div>
+    </div>
+    <button class="btn btn-danger mt-3" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Restore this backup</button>
+  </form>
+</div></div>
+{% else %}
+<div class="alert alert-secondary">Only the main admin (superuser) can restore a backup.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Fee Defaulters{% endblock %}
+{% block extra_head %}<style>
+  .fd-sum { display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem 2.5rem; padding:1.2rem 1.4rem; margin-bottom:1rem; border-radius:var(--radius); color:#fff; background:linear-gradient(135deg,var(--sidebar-bg),var(--brand)); border-bottom:4px solid var(--accent); }
+  .fd-sum span { display:block; font-size:.82rem; opacity:.85; }
+  .fd-sum strong { font-size:1.8rem; font-variant-numeric:tabular-nums; }
+  .fd-table td, .fd-table th { font-variant-numeric:tabular-nums; }
+  .fd-print-head { display:none; text-align:center; margin-bottom:.6rem; }
+  .fd-print-head h3 { margin:0; }
+  @media print {
+    .fd-print-head { display:block; }
+    .fd-sum { background:none; color:#000; border:1px solid #999; }
+    .fd-table { font-size:9.5pt; }
+    .fd-table th, .fd-table td { padding:.25rem .35rem; }
+    .fd-table thead { display:table-header-group; }
+    .fd-table tr { break-inside:avoid; }
+  }
+</style>{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title="Fee Defaulters" icon="bi-person-exclamation" subtitle="Students who still owe fees" show_print=True only %}
+
+<form method="get" class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label">Session</label><select class="form-select" name="session"><option value="all" {% if selected_session == 'all' %}selected{% endif %}>All sessions</option>
+    {% for s in sessions %}<option value="{{ s.pk }}" {% if selected_session == s.pk|stringformat:"d" %}selected{% endif %}>{{ s }}{% if s.is_current %} (current){% endif %}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label">Class</label><select class="form-select" name="class"><option value="">All classes</option>
+    {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:"d" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-3"><label class="form-label">Sort by</label><select class="form-select" name="sort">
+    <option value="class" {% if sort == 'class' %}selected{% endif %}>Class, then name</option>
+    <option value="balance" {% if sort == 'balance' %}selected{% endif %}>Highest balance first</option></select></div>
+  <div class="col-6 col-md-3"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="inactive" value="1" id="id_inactive" {% if include_inactive %}checked{% endif %}><label class="form-check-label small" for="id_inactive">Include students who left / passed out</label></div></div>
+  <div class="col-12 d-flex flex-wrap gap-2">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Show</button>
+    <a class="btn btn-outline-success" href="{% url 'fee_defaulters_excel' %}?{{ query }}"><i class="bi bi-file-earmark-excel"></i> Download Excel</a>
+  </div>
+</div></div></form>
+
+<div class="fd-print-head">
+  <h3>{{ SCHOOL_NAME }}</h3>
+  <div><strong>Fee Defaulters</strong> &middot; {{ today|date:"d M Y" }}{% if session_label %} &middot; Session {{ session_label }}{% else %} &middot; All sessions{% endif %}{% if class_label %} &middot; {{ class_label }}{% endif %}</div>
+</div>
+
+<div class="fd-sum">
+  <div><span>Students with dues</span><strong>{{ rows|length }}</strong></div>
+  <div><span>Total balance due</span><strong>{{ CURRENCY }} {{ total_balance|money }}</strong></div>
+</div>
+
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0 fd-table">
+  <thead><tr><th>#</th><th>Adm. No</th><th>Student</th><th>Class</th><th>Phone</th><th>Pending fees</th><th class="text-end">Total</th><th class="text-end">Received</th><th class="text-end">Balance</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ forloop.counter }}</td>
+      <td>{{ r.student.admission_no }}</td>
+      <td><a href="{% url 'student_fees' r.student.pk %}">{{ r.student.name }}</a><div class="small text-muted">{{ r.student.father_name }}</div></td>
+      <td>{{ r.student.school_class }}</td>
+      <td>{{ r.student.phone|default:"-" }}</td>
+      <td>{{ r.fee_names }}</td>
+      <td class="text-end">{{ r.amount|money }}</td>
+      <td class="text-end">{{ r.paid|money }}</td>
+      <td class="text-end fw-bold">{{ r.balance|money }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-check2-circle" message="No student has pending fees." only %}</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if rows %}<tfoot><tr class="fw-bold"><td colspan="8" class="text-end">Total balance due</td><td class="text-end">{{ total_balance|money }}</td></tr></tfoot>{% endif %}
+</table></div></div>
+<p class="text-muted small mt-2 no-print">To get a PDF: press <strong>Print</strong> and choose <strong>Save as PDF</strong> as the printer.</p>
+{% endblock %}

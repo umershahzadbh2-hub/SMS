@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Promote Students{% endblock %}
+{% block content %}
+{% url 'class_list' as back_url %}
+{% include "partials/_page_header.html" with title="Promote Students" icon="bi-arrow-up-circle" subtitle="Move students to the next class at the end of the year" s1_url=back_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+
+<div class="alert alert-info">
+  <strong>How to do it:</strong> start with the <strong>highest class</strong> (for example Class 9 &rarr; Class 10, or "Finished school"), then Class 8 &rarr; Class 9, and so on down to the lowest class. This way students of two classes never get mixed. Untick students who failed or must stay in the same class. A backup is saved automatically before every promotion.
+</div>
+
+<form method="get" class="card filter-card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+  <div class="col-12 col-md-5"><label class="form-label">Promote students of</label>
+    <select class="form-select" name="from">
+      <option value="">-- choose class --</option>
+      {% for c in classes %}<option value="{{ c.pk }}" {% if source and source.pk == c.pk %}selected{% endif %}>{{ c }} ({{ c.total }} active)</option>{% endfor %}
+    </select></div>
+  <div class="col-12 col-md-5"><label class="form-label">to</label>
+    <select class="form-select" name="to">
+      <option value="">-- choose class --</option>
+      {% for c in classes %}{% if c.is_active %}<option value="{{ c.pk }}" {% if target and target.pk == c.pk %}selected{% endif %}>{{ c }} ({{ c.total }} now)</option>{% endif %}{% endfor %}
+      <option value="passed" {% if finish %}selected{% endif %}>Finished school (mark as Passed out)</option>
+    </select></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Show students</button></div>
+</div></div></form>
+
+{% if source and students %}
+<form method="post" onsubmit="return confirm('Move the ticked students now?');">{% csrf_token %}
+  <input type="hidden" name="from" value="{{ source.pk }}">
+  <input type="hidden" name="to" value="{{ selected_to }}">
+  {% if target and target_count %}<div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> {{ target }} already has {{ target_count }} active student{{ target_count|pluralize }}. They stay there; the promoted students will join them. (If these are last year's students, promote {{ target }} first.)</div>{% endif %}
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><strong>{{ source }}</strong> &rarr; {% if finish %}Passed out{% elif target %}<strong>{{ target }}</strong>{% else %}<em class="text-muted">choose the "to" class above</em>{% endif %}</span>
+      <span class="form-check m-0"><input class="form-check-input" type="checkbox" id="all" checked onchange="document.querySelectorAll('.pick').forEach(c => c.checked = this.checked)"><label class="form-check-label" for="all">Select all</label></span>
+    </div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th style="width:3rem"></th><th>Adm. No</th><th>Name</th><th>Father</th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr><td><input class="form-check-input pick" type="checkbox" name="students" value="{{ s.pk }}" checked aria-label="Promote {{ s.name }}"></td><td>{{ s.admission_no }}</td><td>{{ s.name }}</td><td>{{ s.father_name }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <button class="btn btn-primary" type="submit" {% if not target and not finish %}disabled{% endif %}><i class="bi bi-arrow-up-circle"></i> {% if finish %}Mark ticked students as passed out{% else %}Promote ticked students{% endif %}</button>
+</form>
+{% elif source %}
+<div class="card"><div class="card-body">{% include "partials/_empty_state.html" with icon="bi-people" message="This class has no active students." only %}</div></div>
+{% endif %}
+{% endblock %}
