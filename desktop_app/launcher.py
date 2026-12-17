@@ -96,6 +96,10 @@ def prepare():
     call_command("migrate", interactive=False, verbosity=0)
     call_command("collectstatic", interactive=False, verbosity=0)
 
+    from core.branding import seed_branding
+
+    seed_branding()  # client's name + logo, first run only
+
     from django.contrib.auth import get_user_model
 
     User = get_user_model()

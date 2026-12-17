@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Dashboard{% endblock %} | {{ SCHOOL_NAME }}</title>
+  {% if SCHOOL_LOGO %}<link rel="icon" href="{{ SCHOOL_LOGO }}">{% endif %}
   <link href="{% static_v 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static_v 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <link href="{% static_v 'css/app.css' %}" rel="stylesheet">

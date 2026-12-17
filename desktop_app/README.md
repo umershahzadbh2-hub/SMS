@@ -26,12 +26,12 @@ project, so GitHub will see it automatically once the code is pushed.
 4. Wait a few minutes for it to finish (green check mark).
 5. Open that run, scroll to **Artifacts**, and download
    **SchoolManagementSystem** -- it's a zip containing
-   `SchoolManagementSystem.exe`.
+   the exe named in `client_branding/config.json` (`exe_name`).
 6. Send that exe to your client (WhatsApp, Google Drive, USB, etc).
 
 ## What the client does
 
-1. Double-click `SchoolManagementSystem.exe`.
+1. Double-click the exe named in `client_branding/config.json` (`exe_name`).
 2. No black window appears. The app opens automatically in its own Google
    Chrome app window, with no address bar or tabs (or in the default browser
    if Chrome is not installed), at `http://127.0.0.1:8000/`.
@@ -58,3 +58,10 @@ project, so GitHub will see it automatically once the code is pushed.
   copying but is not unbreakable -- Nuitka compiles to real machine code,
   which is far harder to reverse than a plain PyInstaller build, but no
   compiled desktop software is 100% unreadable to a determined expert.
+
+## Client branding (naam, logo, icon)
+
+Naye client ke liye `client_branding/` folder mein `config.json` aur `logo.png`
+(optional `icon.ico`) badlein, phir build chalayein. Exe ka naam, file icon,
+aur pehli run par school profile (naam + logo) isi se aate hain. Details:
+`client_branding/README.md`.

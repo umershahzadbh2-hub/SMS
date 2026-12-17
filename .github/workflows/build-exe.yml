@@ -23,6 +23,17 @@ jobs:
           pip install -r requirements-desktop.txt
           pip install nuitka
 
+      - name: Read client branding
+        shell: pwsh
+        run: |
+          $cfg = Get-Content client_branding/config.json -Raw | ConvertFrom-Json
+          $exe = if ($cfg.exe_name) { $cfg.exe_name -replace '[^A-Za-z0-9_-]', '' } else { 'SchoolManagementSystem' }
+          "EXE_NAME=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CLIENT_NAME=$($cfg.name)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          if (-not (Test-Path client_branding/icon.ico) -and (Test-Path client_branding/logo.png)) {
+            python -c "from PIL import Image; im=Image.open('client_branding/logo.png').convert('RGBA'); s=max(im.size); c=Image.new('RGBA',(s,s),(0,0,0,0)); c.paste(im,((s-im.width)//2,(s-im.height)//2)); c.save('client_branding/icon.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+          }
+
       - name: Build exe with Nuitka
         run: |
           python -m nuitka `
@@ -43,12 +54,17 @@ jobs:
             --include-package-data=django `
             --include-data-dir=templates=templates `
             --include-data-dir=static=static `
+            --include-data-dir=client_branding=client_branding `
+            --windows-icon-from-ico=client_branding/icon.ico `
+            --company-name="$env:CLIENT_NAME" `
+            --product-name="$env:CLIENT_NAME" `
+            --file-description="$env:CLIENT_NAME" `
             --output-dir=dist `
-            --output-filename=SchoolManagementSystem.exe `
+            --output-filename="$env:EXE_NAME.exe" `
             desktop_app/launcher.py
 
       - name: Upload exe
         uses: actions/upload-artifact@v4
         with:
-          name: SchoolManagementSystem
-          path: dist/SchoolManagementSystem.exe
+          name: ${{ env.EXE_NAME }}
+          path: dist/${{ env.EXE_NAME }}.exe

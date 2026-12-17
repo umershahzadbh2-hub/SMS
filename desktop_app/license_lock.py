@@ -22,6 +22,7 @@ machine's fingerprint, so the user can send it to you for a license.
 import base64
 import datetime
 import hashlib
+import hmac
 import json
 import os
 import platform
@@ -69,6 +70,49 @@ def _license_path():
     return data_dir / "license.lic"
 
 
+def _clock_was_set_back(fp, signature):
+    """True if the PC date is older than the last date this license was used."""
+    data_dir = _license_path().parent
+    state = data_dir / ".lastseen"
+    database = data_dir / "db.sqlite3"
+    key = (fp + PUBLIC_KEY_B64).encode()
+    license_id = hashlib.sha256(signature).hexdigest()
+    today = datetime.date.today()
+
+    def used_on(path):
+        return datetime.date.fromtimestamp(path.stat().st_mtime) if path.exists() else today
+
+    def save(day):
+        text = f"{license_id}|{day.isoformat()}"
+        mac = hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+        state.write_text(f"{text}|{mac}", encoding="utf-8")
+
+    if state.exists():
+        try:
+            saved_id, day, mac = state.read_text(encoding="utf-8").split("|")
+            good = hmac.new(key, f"{saved_id}|{day}".encode(), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(mac, good):
+                return True
+            last = datetime.date.fromisoformat(day)
+        except ValueError:
+            return True
+        if saved_id != license_id:
+            # A new license from the provider resets the record.
+            if database.exists():
+                os.utime(database)
+            save(today)
+            return False
+        last = max(last, used_on(database))
+    else:
+        last = used_on(database)
+
+    # One day of slack for time zone changes.
+    if today < last - datetime.timedelta(days=1):
+        return True
+    save(max(last, today))
+    return False
+
+
 def check_license():
     """Returns (ok: bool, message: str). message is only meant to be shown
     to the user when ok is False."""
@@ -107,5 +151,12 @@ def check_license():
     expiry = info.get("expiry")
     if expiry and datetime.date.today().isoformat() > expiry:
         return False, f"This license expired on {expiry}.\nPlease contact the software provider to renew."
+
+    if expiry and _clock_was_set_back(fp, sig):
+        return False, (
+            "The computer date appears to have been set back.\n\n"
+            "Please correct the date and open the software again. If the date is "
+            "already correct, contact the software provider for a new license.lic."
+        )
 
     return True, ""
