@@ -36,8 +36,16 @@
             </div>
           {% endfor %}
         </div>
-        <button class="btn btn-success mt-3" type="submit"><i class="bi bi-receipt"></i> Receive &amp; Print Receipt</button>
+        <button class="btn btn-success mt-3" type="submit" id="receiveBtn"><i class="bi bi-receipt"></i> Receive &amp; Print Receipt</button>
       </form></div></div>
+    <script>
+  // A double click must not send the payment twice.
+  (function () {
+    var btn = document.getElementById('receiveBtn');
+    btn.form.addEventListener('submit', function () { btn.disabled = true; });
+    window.addEventListener('pageshow', function () { btn.disabled = false; });
+  })();
+</script>
     {% else %}<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> This fee is fully paid.</div>{% endif %}
   </div>
 
@@ -48,7 +56,7 @@
       {% for p in payments %}
         <tr><td><a href="{% url 'receipt' p.pk %}">{{ p.receipt_no }}</a></td><td>{{ p.paid_on|date:"d M Y" }}</td>
           <td class="text-end">{{ p.amount|money }}</td>
-          <td class="text-end"><a class="text-danger" href="{% url 'payment_delete' p.pk %}" title="Delete payment"><i class="bi bi-trash"></i></a></td></tr>
+          <td class="text-end">{% if user.is_superuser %}<a class="text-danger" href="{% url 'payment_delete' p.pk %}" title="Delete payment"><i class="bi bi-trash"></i></a>{% endif %}</td></tr>
       {% empty %}<tr><td colspan="4" class="empty-cell">{% include "partials/_empty_state.html" with icon="bi-receipt" message="No payments yet." only %}</td></tr>{% endfor %}
       </tbody></table></div></div></div>
 </div>

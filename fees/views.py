@@ -1,6 +1,7 @@
 from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,6 +20,19 @@ from students.models import Student
 
 from .forms import AssignFeeForm, FeeTypeForm, PaymentForm, SessionForm, StudentFeeForm
 from .models import FeeType, Payment, Session, StudentFee
+
+
+def locked_post(view):
+    """Run a POST inside one transaction: check the balance and save the payment together."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if request.method != "POST":
+            return view(request, *args, **kwargs)
+        with transaction.atomic():
+            return view(request, *args, **kwargs)
+
+    return wrapper
 
 
 def pick_session(request, default_current):
@@ -278,6 +292,7 @@ def fee_assign(request):
 
 
 @login_required
+@locked_post
 def fee_detail(request, pk):
     fee = get_object_or_404(
         StudentFee.objects.select_related("student__school_class", "fee_type"), pk=pk
@@ -329,6 +344,7 @@ def fee_delete(request, pk):
 
 
 @login_required
+@locked_post
 def student_receive(request, student_id):
     """Receive payment for several fees of one student; ONE combined receipt."""
     student = get_object_or_404(Student.objects.select_related("school_class"), pk=student_id)
@@ -418,6 +434,9 @@ def receipt(request, pk):
 def payment_delete(request, pk):
     payment = get_object_or_404(Payment, pk=pk)
     fee_url = reverse("fee_detail", args=[payment.student_fee_id])
+    if not request.user.is_superuser:
+        messages.error(request, "Only the main admin can delete a payment.")
+        return redirect(fee_url)
     return handle_delete(
         request,
         payment,

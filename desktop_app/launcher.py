@@ -86,9 +86,101 @@ django.setup()
 
 from django.core.management import call_command  # noqa: E402
 
-HOST = "127.0.0.1"
+from django.conf import settings as dj_settings  # noqa: E402
+
+HOST = "127.0.0.1"  # this PC (used to open the app and to detect a second launch)
 PORT = 8000
 URL = f"http://{HOST}:{PORT}/"
+LAN_MODE = dj_settings.LAN_MODE
+BIND_HOST = "0.0.0.0" if LAN_MODE else HOST  # 0.0.0.0 = also reachable from other PCs
+# If another program has port 8000, a single PC can simply use the next free one.
+# LAN mode stays on 8000 because other PCs and the firewall rule use that number.
+PORTS = [PORT] if LAN_MODE else list(range(PORT, PORT + 11))
+
+
+def first_login_password():
+    """Password for the first admin login.
+
+    1. "admin_password" from client_branding/config.json, if the developer set one.
+    2. LAN mode without one: a random password (other PCs can reach the login page,
+       so the well-known default must not be used). Saved in FIRST_LOGIN.txt.
+    3. Otherwise the old default, admin123 (single PC).
+    """
+    import json
+    import secrets
+
+    try:
+        cfg = json.loads((dj_settings.BASE_DIR / "client_branding" / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cfg = {}
+    if cfg.get("admin_password"):
+        return str(cfg["admin_password"])
+    if LAN_MODE:
+        alphabet = "abcdefghjkmnpqrstuvwxyz23456789"  # no look-alike characters
+        password = "".join(secrets.choice(alphabet) for _ in range(8))
+        (DATA_DIR / "FIRST_LOGIN.txt").write_text(
+            f"username: admin\npassword: {password}\n\n"
+            "Change the password after logging in, then delete this file.\n",
+            encoding="utf-8",
+        )
+        return password
+    return "admin123"
+
+
+def open_firewall_for_lan():
+    """LAN mode: allow other PCs on this network to reach the app (asks Windows once).
+
+    Needs administrator rights, so Windows shows one Yes/No prompt. Only the local
+    network (subnet) is allowed in. Tried on up to 3 runs, never stops the app.
+    """
+    if os.name != "nt" or not LAN_MODE:
+        return
+    import subprocess
+
+    done = DATA_DIR / "firewall.done"
+    tries = DATA_DIR / "firewall.tries"
+    if done.exists():
+        return
+    count = int(tries.read_text() or 0) if tries.exists() else 0
+    if count >= 3:
+        return
+    tries.write_text(str(count + 1))
+    show_message(
+        "Other PCs need permission to reach this PC.\n\n"
+        "Windows will now ask one question. Please click YES."
+    )
+    rule = (
+        f'advfirewall firewall add rule name="School Management LAN" dir=in action=allow '
+        f"protocol=TCP localport={PORT} remoteip=localsubnet profile=any"
+    )
+    script = f"$p = Start-Process netsh -ArgumentList '{rule}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode"
+    try:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True,
+            timeout=120,
+            creationflags=0x08000000,  # no console window
+        )
+        if result.returncode == 0:
+            done.write_text("ok")
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+
+
+def write_lan_address():
+    from core.lan import lan_ip
+
+    ip = lan_ip()
+    if not ip:
+        print("LAN mode is on, but no network address was found. Check the network cable/WiFi.")
+        return
+    address = f"http://{ip}:{PORT}/"
+    (DATA_DIR / "LAN_ADDRESS.txt").write_text(
+        f"Other PCs on this network: open this address in a browser:\n{address}\n", encoding="utf-8"
+    )
+    print(f"LAN mode: other PCs open {address}")
 
 
 def prepare():
@@ -104,10 +196,11 @@ def prepare():
 
     User = get_user_model()
     if not User.objects.filter(is_superuser=True).exists():
-        User.objects.create_superuser("admin", "", "admin123")
-        print("Created first-time login -> username: admin  password: admin123")
+        password = first_login_password()
+        User.objects.create_superuser("admin", "", password)
+        print("Created first-time login -> username: admin")
         show_message(
-            "First-time login\n\nUsername: admin\nPassword: admin123\n\n"
+            f"First-time login\n\nUsername: admin\nPassword: {password}\n\n"
             "Please change this password after logging in "
             "(sidebar > Account > Change Password)."
         )
@@ -189,28 +282,71 @@ def open_browser_when_ready():
     open_in_browser()
 
 
-def already_running():
+def is_our_app(port):
+    """True if the program answering on this port is this application."""
+    import http.client
+
+    conn = http.client.HTTPConnection(HOST, port, timeout=3)
+    try:
+        conn.request("GET", "/accounts/login/")
+        return conn.getresponse().getheader("X-School-App") == "1"
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        conn.close()
+
+
+def port_is_free(port):
     import socket
 
     with socket.socket() as probe:
         probe.settimeout(0.5)
-        return probe.connect_ex((HOST, PORT)) == 0
+        if probe.connect_ex((HOST, port)) == 0:
+            return False  # something is already answering there
+    with socket.socket() as probe:
+        if os.name != "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind((BIND_HOST, port))
+        except OSError:
+            return False
+    return True
+
+
+def use_port(port):
+    global PORT, URL
+    PORT, URL = port, f"http://{HOST}:{port}/"
 
 
 def main():
     # Double-clicking the icon again just brings the app up in the browser.
-    if already_running():
-        open_in_browser()
-        return
+    for port in PORTS:
+        if not port_is_free(port) and is_our_app(port):
+            use_port(port)
+            open_in_browser()
+            return
 
     licensed, license_message = check_license()
     if not licensed:
         show_message(license_message, error=True)
         raise SystemExit(1)
 
+    free = next((port for port in PORTS if port_is_free(port)), None)
+    if free is None:
+        show_message(
+            "The application could not start because another program is using "
+            f"port {PORT}.\n\nClose that program or restart the computer, then try again.",
+            error=True,
+        )
+        raise SystemExit(1)
+    use_port(free)
+
     try:
         prepare()
         create_shortcut()
+        if LAN_MODE:
+            open_firewall_for_lan()
+            write_lan_address()
 
         from waitress import serve
         from config.wsgi import application
@@ -219,7 +355,7 @@ def main():
 
         print(f"School Management System is running at {URL}")
         print("Stop it with the 'Exit application' button in the app sidebar.")
-        serve(application, host=HOST, port=PORT)
+        serve(application, host=BIND_HOST, port=PORT)
     except Exception:
         import traceback
 

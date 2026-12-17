@@ -3,8 +3,14 @@
 Write one entry here every time you build a new exe and send it to the
 client. This helps you (and them) know what changed and when.
 
-## v1.3 - (date when you build the exe)
+## v1.3 - 2026-12-17
 - What changed:
+  - Simultaneous payments can no longer collect more than the balance.
+  - Only the main admin can delete a student; students with payments cannot be deleted.
+  - Only the main admin can delete a payment.
+  - Student photos need a login (the school logo on the login page stays public).
+  - If port 8000 is busy, a single PC uses the next free port; LAN mode shows a message.
+  - License Machine ID no longer depends on wmic, USB drives, PC name or network.
   - Only the latest 3 backups are kept; older ones are deleted automatically.
   - Receipt numbers now come from a counter that never goes back, so a number is not reused even if a payment is deleted.
   - New Backup & Restore page (sidebar > Administration, staff only): "Backup now" saves database + photos in one zip, download/delete saved backups, restore from a saved backup or an uploaded zip (main admin only, type RESTORE to confirm, safety backup taken first).

@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -84,6 +85,16 @@ def student_edit(request, pk):
 @login_required
 def student_delete(request, pk):
     student = get_object_or_404(Student, pk=pk)
+    if not request.user.is_superuser:
+        messages.error(request, "Only the main admin can delete a student.")
+        return redirect("student_detail", pk=pk)
+    if StudentFee.objects.filter(student=student, payments__isnull=False).exists():
+        messages.error(
+            request,
+            "This student has payment records and cannot be deleted. "
+            "Edit the student and set Status to 'Left school' instead.",
+        )
+        return redirect("student_detail", pk=pk)
     return handle_delete(
         request,
         student,

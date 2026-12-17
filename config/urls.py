@@ -1,11 +1,13 @@
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.views import redirect_to_login
 from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import include, path, re_path, reverse_lazy
 from django.views.static import serve as media_serve
 
 from core.forms import StyledPasswordChangeForm
+from core.models import SchoolProfile
 
 
 class PasswordChangePage(SuccessMessageMixin, auth_views.PasswordChangeView):
@@ -38,11 +40,16 @@ urlpatterns = [
 
 # Serve uploaded files (school logo, student photos). Django's static() helper
 # does nothing when DEBUG is off (as in the desktop exe), so serve them directly.
-# Safe here: the exe only listens on 127.0.0.1 for a single local user.
+# In LAN mode other PCs can reach this URL, so a login is required. The only
+# exception is the current school logo, which the login page itself shows.
+def media_file(request, path):
+    if not request.user.is_authenticated:
+        profile = SchoolProfile.objects.first()
+        if not (profile and profile.logo and path == profile.logo.name):
+            return redirect_to_login(request.get_full_path())
+    return media_serve(request, path, document_root=settings.MEDIA_ROOT)
+
+
 urlpatterns += [
-    re_path(
-        r"^%s(?P<path>.*)$" % settings.MEDIA_URL.lstrip("/"),
-        media_serve,
-        {"document_root": settings.MEDIA_ROOT},
-    ),
+    re_path(r"^%s(?P<path>.*)$" % settings.MEDIA_URL.lstrip("/"), media_file),
 ]

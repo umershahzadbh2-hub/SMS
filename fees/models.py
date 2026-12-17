@@ -132,7 +132,8 @@ class StudentFee(models.Model):
 
 
 class Payment(models.Model):
-    student_fee = models.ForeignKey(StudentFee, on_delete=models.CASCADE, related_name="payments")
+    # PROTECT: a fee (or student) that has money received against it cannot be deleted.
+    student_fee = models.ForeignKey(StudentFee, on_delete=models.PROTECT, related_name="payments")
     receipt_no = models.CharField(max_length=20, db_index=True, editable=False)
     amount = models.DecimalField(validators=[MinValueValidator(Decimal("0.01"))], **MONEY)
     paid_on = models.DateField(default=timezone.localdate)

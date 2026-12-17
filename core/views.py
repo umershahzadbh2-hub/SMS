@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -21,6 +21,7 @@ from students.models import Student
 
 from . import backup as backup_tools
 from .forms import SchoolProfileForm
+from .lan import is_local_request
 from .models import SchoolProfile
 from .utils import handle_form
 
@@ -146,6 +147,8 @@ def shutdown_app(request):
     """Stop the desktop exe (it has no console window to close). Desktop build only."""
     if not settings.DESKTOP_APP:
         raise Http404
+    if not is_local_request(request):  # LAN mode: other PCs must not stop the main PC's server
+        return HttpResponseForbidden("Only the main PC can close the application.")
     threading.Timer(0.7, os._exit, args=(0,)).start()
     return HttpResponse(
         "<!doctype html><meta charset='utf-8'><title>Stopped</title>"

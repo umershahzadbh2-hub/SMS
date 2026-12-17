@@ -145,3 +145,27 @@ class PasswordChangeTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("OldPass#2468"))
 
+
+
+class LanModeTests(TestCase):
+    """LAN mode: other PCs can use the app but must not stop the main PC's server."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("lan_tester", password="pass12345")
+        self.client.force_login(self.user)
+
+    @override_settings(DESKTOP_APP=True, LAN_MODE=True, ALLOWED_HOSTS=["*"])
+    def test_other_pc_cannot_shutdown(self):
+        response = self.client.post("/shutdown/", REMOTE_ADDR="192.168.1.20")
+        self.assertEqual(response.status_code, 403)
+
+    @override_settings(DESKTOP_APP=True, LAN_MODE=True, ALLOWED_HOSTS=["*"])
+    def test_other_pc_does_not_see_exit_button(self):
+        response = self.client.get("/", REMOTE_ADDR="192.168.1.20")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Exit application")
+
+    @override_settings(DESKTOP_APP=True, LAN_MODE=True, ALLOWED_HOSTS=["*"])
+    def test_main_pc_sees_exit_button(self):
+        response = self.client.get("/", REMOTE_ADDR="127.0.0.1")
+        self.assertContains(response, "Exit application")

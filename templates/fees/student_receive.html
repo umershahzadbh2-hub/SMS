@@ -25,8 +25,16 @@
     <div class="col-md-4"><label class="form-label">Paid on <span class="req">*</span></label><input class="form-control" type="date" name="paid_on" value="{{ paid_on|date:'Y-m-d' }}"></div>
     <div class="col-md-8"><label class="form-label">Remarks</label><input class="form-control" type="text" name="remarks" maxlength="200" value="{{ remarks }}"></div>
   </div>
-  <button class="btn btn-success mt-3" type="submit"><i class="bi bi-receipt"></i> Receive &amp; Print Receipt</button></div></div>
+  <button class="btn btn-success mt-3" type="submit" id="receiveBtn"><i class="bi bi-receipt"></i> Receive &amp; Print Receipt</button></div></div>
 </form>
+<script>
+  // A double click must not send the payment twice.
+  (function () {
+    var btn = document.getElementById('receiveBtn');
+    btn.form.addEventListener('submit', function () { btn.disabled = true; });
+    window.addEventListener('pageshow', function () { btn.disabled = false; });
+  })();
+</script>
 {% else %}<div class="alert alert-success"><i class="bi bi-check-circle"></i> No pending fees for this student.</div>{% endif %}
 <script>
   (function () {

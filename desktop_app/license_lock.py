@@ -56,13 +56,84 @@ def _windows_ids():
     return product_uuid, disk_serial
 
 
-def get_fingerprint():
-    """A short, stable id for this specific PC."""
+def _machine_guid():
+    """Windows' own id for this installation (stays the same until reinstall)."""
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography",
+            0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY,
+        ) as key:
+            return str(winreg.QueryValueEx(key, "MachineGuid")[0]).strip().upper()
+    except (ImportError, OSError):
+        return ""
+
+
+def _firmware_table():
+    """Raw SMBIOS data from the motherboard firmware, or b"" if unavailable."""
+    try:
+        import ctypes
+
+        read = ctypes.windll.kernel32.GetSystemFirmwareTable
+        read.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32]
+        read.restype = ctypes.c_uint32
+        provider = 0x52534D42  # "RSMB"
+        size = read(provider, 0, None, 0)
+        if not size:
+            return b""
+        buf = ctypes.create_string_buffer(size)
+        if read(provider, 0, buf, size) != size:
+            return b""
+        return buf.raw
+    except (AttributeError, OSError):
+        return b""
+
+
+def _board_uuid(raw):
+    """Motherboard UUID (SMBIOS structure type 1), or "" if the maker left it blank."""
+    data = raw[8:]  # skip the Windows header
+    i = 0
+    while i + 4 <= len(data):
+        kind, length = data[i], data[i + 1]
+        if length < 4:
+            break
+        if kind == 1 and length >= 0x19:
+            value = data[i + 8:i + 24]
+            if len(value) == 16 and value not in (b"\x00" * 16, b"\xff" * 16):
+                return value.hex().upper()
+            return ""
+        end = data.find(b"\x00\x00", i + length)  # skip this structure's strings
+        if end < 0:
+            break
+        i = end + 2
+    return ""
+
+
+def _hash(parts):
+    raw = "|".join(p for p in parts if p)
+    return hashlib.sha256(raw.encode()).hexdigest()[:32].upper()
+
+
+def _old_fingerprint():
+    """The method used up to now. Kept only so licenses already issued keep working."""
     parts = [platform.node(), str(uuid.getnode())]  # hostname + MAC-derived id
     if platform.system() == "Windows":
         parts.extend(_windows_ids())
-    raw = "|".join(p for p in parts if p)
-    return hashlib.sha256(raw.encode()).hexdigest()[:32].upper()
+    return _hash(parts)
+
+
+def get_fingerprint():
+    """A short, stable id for this specific PC.
+
+    Windows: MachineGuid + motherboard UUID. USB drives, network adapters, the
+    PC name and Windows updates do not change it.
+    """
+    if platform.system() == "Windows":
+        guid = _machine_guid()
+        if guid:
+            return _hash(["v2", guid, _board_uuid(_firmware_table())])
+    return _old_fingerprint()
 
 
 def _license_path():
@@ -141,7 +212,8 @@ def check_license():
             "Please contact the software provider for a new license.lic."
         )
 
-    if info.get("fingerprint") != fp:
+    licensed = info.get("fingerprint")
+    if licensed != fp and licensed != _old_fingerprint():
         return False, (
             "This license file was issued for a different computer.\n\n"
             f"Machine ID:\n{fp}\n\n"
@@ -152,7 +224,7 @@ def check_license():
     if expiry and datetime.date.today().isoformat() > expiry:
         return False, f"This license expired on {expiry}.\nPlease contact the software provider to renew."
 
-    if expiry and _clock_was_set_back(fp, sig):
+    if expiry and _clock_was_set_back(licensed, sig):
         return False, (
             "The computer date appears to have been set back.\n\n"
             "Please correct the date and open the software again. If the date is "

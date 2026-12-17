@@ -1,10 +1,12 @@
 {
-  "exe_name": "ExeName",
+  "exe_name": "SchoolManagementSystem",
   "name": "Global College",
-  "tagline": "Quality education for a brighter future",
-  "address": "Street, City",
-  "phone": "0300-0000000",
+  "tagline": "Best College",
+  "address": "Khanewal",
+  "phone": "",
   "email": "",
   "principal_name": "Khalid",
-  "currency": "Rs"
+  "currency": "Rs",
+  "lan_mode": false,
+  "admin_password": ""
 }

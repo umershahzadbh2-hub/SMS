@@ -73,6 +73,10 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": DATA_DIR / "db.sqlite3",
+        # IMMEDIATE: a transaction takes the write lock when it starts, so two
+        # requests cannot both pass a balance check and then both save.
+        # timeout: wait for the other request instead of failing with "database is locked".
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
 
@@ -99,10 +103,27 @@ BACKUP_DIR = DATA_DIR / "backups"  # Backup & Restore page saves its zip files h
 
 DESKTOP_APP = os.environ.get("SCHOOL_DESKTOP_APP") == "1"
 
+# LAN mode: the exe on ONE main PC also accepts other PCs on the same network
+# (they just open http://<main-pc-ip>:8000 in a browser). Turned on per client with
+# "lan_mode": true in client_branding/config.json. Off = only this PC (127.0.0.1).
+try:
+    import json as _json
+
+    _brand = _json.loads((BASE_DIR / "client_branding" / "config.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    _brand = {}
+LAN_MODE = DESKTOP_APP and bool(_brand.get("lan_mode"))
+if LAN_MODE:
+    ALLOWED_HOSTS = ["*"]  # PC address on the network can change (DHCP); login still required
+
 if DESKTOP_APP:
     # Serve static files from inside the exe itself (no separate web server).
-    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    MIDDLEWARE.insert(0, "core.appid.AppIdMiddleware")
+    MIDDLEWARE.insert(2, "whitenoise.middleware.WhiteNoiseMiddleware")
     STORAGES = {
+        # "default" is needed for uploaded files (school logo, student photos);
+        # without it any page showing an uploaded file fails with InvalidStorageError.
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
     }
 

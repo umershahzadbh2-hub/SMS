@@ -5,7 +5,7 @@
 {% url 'fee_assign' as assign_base %}
 {% with pk=student.pk|stringformat:"d" %}{% with assign_url=assign_base|add:"?student="|add:pk %}
 {% url 'student_edit' student.pk as edit_url %}
-{% url 'student_delete' student.pk as delete_url %}
+{% if user.is_superuser %}{% url 'student_delete' student.pk as delete_url %}{% endif %}
 {% include "partials/_page_header.html" with title=student.name subtitle=student.admission_no subtitle2=student.school_class primary_url=assign_url primary_label="Add Fee" primary_icon="bi-cash-coin" edit_url=edit_url delete_url=delete_url only %}
 
 <div class="row g-3">
