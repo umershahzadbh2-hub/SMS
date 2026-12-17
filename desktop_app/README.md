@@ -65,3 +65,9 @@ Naye client ke liye `client_branding/` folder mein `config.json` aur `logo.png`
 (optional `icon.ico`) badlein, phir build chalayein. Exe ka naam, file icon,
 aur pehli run par school profile (naam + logo) isi se aate hain. Details:
 `client_branding/README.md`.
+
+## Version number
+
+Version `VERSION` file (project root) mein hai, jaise `1.0.0`. Naya update dene se pehle
+isay badlein (1.0.1, 1.1.0 ...). Ye login page, sidebar ke neeche, aur exe ki
+Properties > Details mein nazar aata hai.

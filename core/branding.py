@@ -33,3 +33,44 @@ def seed_branding():
         shutil.copyfile(logo, target_dir / "logo.png")
         profile.logo = "school/logo.png"
     profile.save()
+
+
+def make_desktop_shortcut(exe_path, name, data_dir):
+    """Create a Desktop shortcut (with the exe's own icon) to the installed exe.
+
+    Windows only. Runs when the exe path is new (first run, or the exe was moved),
+    so a shortcut the client deliberately deleted is not forced back every time.
+    """
+    import os
+    import re
+    import subprocess
+    import sys
+
+    if os.name != "nt" or not exe_path:
+        return
+    exe_path = os.path.abspath(exe_path)
+    if not exe_path.lower().endswith(".exe") or "onefile_" in exe_path.lower():
+        return  # not the real exe (temp-extracted copy), skip
+
+    marker = data_dir / "shortcut.path"
+    if marker.exists() and marker.read_text(encoding="utf-8").strip() == exe_path:
+        return
+
+    label = re.sub(r'[\\/:*?"<>|]', "", name or "").strip() or "School Management"
+    esc = lambda v: v.replace("'", "''")
+    script = (
+        "$d=[Environment]::GetFolderPath('Desktop');"
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d '%s.lnk'));"
+        "$s.TargetPath='%s';$s.WorkingDirectory='%s';$s.IconLocation='%s,0';"
+        "$s.Description='%s';$s.Save()"
+    ) % (esc(label), esc(exe_path), esc(os.path.dirname(exe_path)), esc(exe_path), esc(label))
+    result = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True,
+        timeout=30,
+        creationflags=0x08000000,  # no console window
+    )
+    if result.returncode == 0:
+        marker.write_text(exe_path, encoding="utf-8")
+    else:
+        print("Desktop shortcut failed:", result.stderr.decode(errors="ignore")[:300])

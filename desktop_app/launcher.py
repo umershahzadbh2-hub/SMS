@@ -113,6 +113,23 @@ def prepare():
         )
 
 
+def create_shortcut():
+    """Desktop shortcut to this exe (compiled exe only). Never stops the app if it fails."""
+    try:
+        if "__compiled__" not in globals():
+            return  # running from source, not the real exe
+        exe = getattr(__compiled__, "original_argv0", None) or sys.argv[0]
+        from core.branding import make_desktop_shortcut
+        from core.models import SchoolProfile
+
+        profile = SchoolProfile.objects.first()
+        make_desktop_shortcut(exe, profile.name if profile else "", DATA_DIR)
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+
+
 def find_chrome():
     """Path of Google Chrome on this PC, or None if it is not installed."""
     import shutil
@@ -193,6 +210,7 @@ def main():
 
     try:
         prepare()
+        create_shortcut()
 
         from waitress import serve
         from config.wsgi import application

@@ -20,4 +20,5 @@ def school(request):
         "SCHOOL_LOGO": profile.logo.url if profile and profile.logo else "",
         "CURRENCY": (profile and profile.currency) or settings.CURRENCY,
         "DESKTOP_APP": settings.DESKTOP_APP,
+        "APP_VERSION": settings.APP_VERSION,
     }

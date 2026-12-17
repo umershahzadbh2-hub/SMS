@@ -113,6 +113,13 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
 
+# ---------------------------------------------------------------- version
+# Single source of truth: the VERSION file in the project root (e.g. 1.0.0).
+try:
+    APP_VERSION = (BASE_DIR / "VERSION").read_text(encoding="utf-8").strip() or "1.0.0"
+except OSError:
+    APP_VERSION = "1.0.0"
+
 # ---------------------------------------------------------------- school
 SCHOOL_NAME = os.environ.get("SCHOOL_NAME", "My School")
 SCHOOL_ADDRESS = os.environ.get("SCHOOL_ADDRESS", "")
