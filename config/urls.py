@@ -36,6 +36,8 @@ urlpatterns = [
     path("students/", include("students.urls")),
     path("fees/", include("fees.urls")),
     path("exams/", include("exams.urls")),
+    # Users / Groups management (frontend). "manage/" does not clash with accounts/login/ etc.
+    path("manage/", include("accounts.urls")),
 ]
 
 # Serve uploaded files (school logo, student photos). Django's static() helper

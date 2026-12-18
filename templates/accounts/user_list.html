@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+{% url 'user_create' as create_url %}
+{% include "partials/_page_header.html" with title="Users" icon="bi-people" primary_url=create_url primary_label="New user" primary_icon="bi-person-plus" only %}
+
+<form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
+  <div class="col-12 col-md-6 search-field"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ q }}" placeholder="Search username, name or email" aria-label="Search users" autocomplete="off"></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="status" aria-label="Status">
+    <option value="all" {% if status == 'all' %}selected{% endif %}>All status</option>
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option></select></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="group" aria-label="Group"><option value="">All groups</option>
+    {% for g in groups %}<option value="{{ g.pk }}" {% if selected_group == g.pk|stringformat:"d" %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></div>
+  <noscript><div class="col-12 d-grid"><button class="btn btn-outline-primary" type="submit">Filter</button></div></noscript>
+</div></div></form>
+
+<div data-live-results>
+{% if page.object_list %}
+<div class="text-muted small mb-2">{{ total }} user{{ total|pluralize }}</div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Groups</th><th>Status</th><th>Last login</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for u in page %}
+  <tr>
+    <td class="fw-semibold"><a href="{% url 'user_edit' u.pk %}" class="text-decoration-none">{% firstof u.get_full_name u.username %}</a></td>
+    <td>{{ u.username }}</td>
+    <td class="text-break">{{ u.email|default:"-" }}</td>
+    <td>
+      {% if u.is_superuser %}<span class="badge text-bg-danger"><i class="bi bi-shield-check"></i> Administrator</span>{% endif %}
+      {% for g in u.groups.all %}<span class="badge text-bg-secondary"><i class="bi bi-person"></i> {{ g.name }}</span>{% endfor %}
+      {% if not u.is_superuser and not u.groups.all %}<span class="text-muted">-</span>{% endif %}
+    </td>
+    <td>{% if u.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+    <td class="text-nowrap">{% if u.last_login %}{{ u.last_login|date:"d M Y, H:i" }}{% else %}<span class="text-muted">Never</span>{% endif %}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'user_edit' u.pk %}" title="Edit" aria-label="Edit {{ u.username }}"><i class="bi bi-pencil"></i></a>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'user_password' u.pk %}" title="Set password" aria-label="Set password for {{ u.username }}"><i class="bi bi-key"></i></a>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+<div class="card">{% include "partials/_empty_state.html" with icon="bi-people" message="No users found." button_url=create_url button_label="New user" button_icon="bi-person-plus" only %}</div>
+{% endif %}
+{% include "partials/_pagination.html" %}
+</div>
+{% endblock %}
