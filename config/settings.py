@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "students",
     "fees",
     "exams",
+    "accounts",
 ]
 
 MIDDLEWARE = [
