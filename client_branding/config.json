@@ -7,6 +7,6 @@
   "email": "",
   "principal_name": "Khalid",
   "currency": "Rs",
-  "lan_mode": false,
+  "lan_mode": true,
   "admin_password": ""
 }

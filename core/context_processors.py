@@ -12,7 +12,7 @@ def school(request):
     except DatabaseError:  # table not created yet (before migrate)
         profile = None
     is_local = is_local_request(request)
-    lan_ip_now = lan_ip() if (settings.LAN_MODE and is_local) else None
+    lan_ip_now = lan_ip() if (settings.LAN_MODE and settings.SHOW_LAN_INFO and is_local) else None
     return {
         "LAN_MODE": settings.LAN_MODE,
         "IS_LOCAL_PC": is_local,

@@ -113,6 +113,9 @@ try:
 except (OSError, ValueError):
     _brand = {}
 LAN_MODE = DESKTOP_APP and bool(_brand.get("lan_mode"))
+# Sidebar me "Other PCs open: http://IP:8000/" dikhana hai ya nahi.
+# Abhi hidden. Dobara dikhane ke liye False ko True kar dein.
+SHOW_LAN_INFO = False
 if LAN_MODE:
     ALLOWED_HOSTS = ["*"]  # PC address on the network can change (DHCP); login still required
 
