@@ -9,21 +9,25 @@ STUDENT_PARAMS = {
     "q_name": "name",
     "q_father": "father_name",
     "q_adm": "admission_no",
-    "q_phone": "phone",
+    "q_phone": ("phone", "phone2", "phone3"),  # one search box looks in all 3 numbers
 }
 
 
 def word_start(queryset, field, text):
+    """`field` may be one field name or a tuple of names (a match in any of them counts)."""
+    fields = (field,) if isinstance(field, str) else tuple(field)
     for word in text.split():
         pattern = r"(^|[^a-z0-9\u0600-\u06ff])" + re.escape(word)
         # A word typed with its own punctuation ("-0001") still matches from the start of the text.
-        queryset = queryset.filter(
-            Q(**{f"{field}__istartswith": word}) | Q(**{f"{field}__iregex": pattern})
-        )
+        condition = Q()
+        for name in fields:
+            condition |= Q(**{f"{name}__istartswith": word}) | Q(**{f"{name}__iregex": pattern})
+        queryset = queryset.filter(condition)
     return queryset
 
 
 def student_search(queryset, params, prefix=""):
     for param, field in STUDENT_PARAMS.items():
-        queryset = word_start(queryset, prefix + field, params.get(param, ""))
+        names = (field,) if isinstance(field, str) else field
+        queryset = word_start(queryset, tuple(prefix + n for n in names), params.get(param, ""))
     return queryset

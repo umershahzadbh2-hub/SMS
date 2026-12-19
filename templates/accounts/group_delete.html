@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Delete group{% endblock %}
+{% block content %}
+<div class="card confirm-card"><div class="card-body text-center p-4">
+  <span class="confirm-icon"><i class="bi bi-exclamation-triangle"></i></span>
+  <h5 class="mt-2">Delete group "{{ group.name }}"?</h5>
+  {% if user_count %}
+  <div class="alert alert-warning text-start">
+    <strong>{{ user_count }} user{{ user_count|pluralize }}</strong> {{ user_count|pluralize:"is,are" }} in this group. They will lose the permissions this group gives them (the users themselves are not deleted):
+    <div class="mt-2">{% for u in members %}<span class="badge text-bg-secondary">{{ u.username }}</span> {% endfor %}{% if more %}<span class="text-muted small">and {{ more }} more</span>{% endif %}</div>
+  </div>
+  {% else %}
+  <p class="text-muted">No users are in this group.</p>
+  {% endif %}
+  <p class="text-muted">This action cannot be undone.</p>
+  <form method="post" class="d-flex gap-2 justify-content-center">{% csrf_token %}
+    <button class="btn btn-danger" type="submit"><i class="bi bi-trash"></i> Yes, delete</button>
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

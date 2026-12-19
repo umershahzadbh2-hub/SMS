@@ -25,6 +25,8 @@
       <div><dt>Father</dt><dd>{{ student.father_name }}</dd></div>
       <div><dt>Date of Birth</dt><dd>{{ student.date_of_birth|date:"d M Y"|default:"-" }}</dd></div>
       <div><dt>Parent's Phone</dt><dd>{{ student.phone|default:"-" }}</dd></div>
+      {% if student.phone2 %}<div><dt>Phone 2</dt><dd>{{ student.phone2 }}</dd></div>{% endif %}
+      {% if student.phone3 %}<div><dt>Phone 3</dt><dd>{{ student.phone3 }}</dd></div>{% endif %}
       <div><dt>Address</dt><dd>{{ student.address|default:"-" }}</dd></div>
     </dl>
   </div></div>

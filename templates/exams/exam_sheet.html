@@ -15,13 +15,14 @@
 {% include "partials/_filter_bar.html" with target="#sheetRows" by_student=True %}
 <div class="card"><div class="table-responsive"><table class="table table-bordered table-sm align-middle mb-0 text-center sheet-table">
   <thead><tr>
-    <th class="text-start">Student</th>
+    <th class="text-start">Student</th><th class="text-start">Father</th>
     {% for s in subjects %}<th>{{ s.name }}<div class="small text-muted">/{{ s.total_marks }}</div></th>{% endfor %}
     <th>Total</th><th>%</th><th>Grade</th><th>Result</th><th>Pos.</th></tr></thead>
   <tbody id="sheetRows">
   {% for card in cards %}
     <tr data-row data-name="{{ card.student.name }}" data-father="{{ card.student.father_name }}" data-adm="{{ card.student.admission_no }}">
       <td class="text-start"><a class="text-decoration-none" href="{% url 'result_card' exam.pk card.student.pk %}">{{ card.student.name }}</a></td>
+      <td class="text-start">{{ card.student.father_name }}</td>
       {% for row in card.rows %}<td>{% if row.obtained is None %}-{% elif row.passed is False %}<span class="mark-fail">{{ row.obtained|money }}</span>{% else %}{{ row.obtained|money }}{% endif %}</td>{% endfor %}
       <td class="fw-semibold">{{ card.obtained|money }}/{{ card.total }}</td><td>{{ card.percentage }}</td><td>{{ card.grade }}</td>
       <td class="fw-semibold {% if card.outcome == 'Pass' %}v-pass{% elif card.outcome == 'Fail' %}v-fail{% endif %}">{{ card.outcome }}</td>

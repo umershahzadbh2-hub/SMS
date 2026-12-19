@@ -21,7 +21,7 @@
 
 <form method="get" data-live class="card filter-card mb-3 no-print"><div class="card-body"><div class="row g-2">
   {% include "partials/_student_search.html" %}
-  <div class="col-12 col-md-3 search-field"><i class="bi bi-telephone"></i><input class="form-control" name="q_phone" value="{{ request.GET.q_phone }}" placeholder="Parent phone" aria-label="Search by parent phone" autocomplete="off"></div>
+  <div class="col-12 col-md-3 search-field"><i class="bi bi-telephone"></i><input class="form-control" name="q_phone" value="{{ request.GET.q_phone }}" placeholder="Phone (any number)" aria-label="Search by any phone number" autocomplete="off"></div>
   <div class="col-6 col-md-3"><select class="form-select" name="class" aria-label="Class"><option value="">All classes</option>
     {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class == c.pk|stringformat:"d" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
   <div class="col-6 col-md-3"><select class="form-select" name="gender" aria-label="Gender"><option value="">Boys &amp; Girls</option>
@@ -49,7 +49,7 @@
     <dl class="st-info">
       <div><dt>Father</dt><dd>{{ s.father_name }}</dd></div>
       <div><dt>Class</dt><dd>{{ s.school_class }}</dd></div>
-      <div><dt>Parent phone</dt><dd>{{ s.phone|default:"-" }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ s.phones_text|default:"-" }}</dd></div>
       <div><dt>Gender</dt><dd>{% include "partials/_gender_badge.html" with gender=s.gender only %}</dd></div>
     </dl>
   </a>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% if form.instance.pk %}{% url 'user_password' form.instance.pk as pw_url %}{% endif %}
+{% include "partials/_page_header.html" with title=title icon="bi-person-gear" s1_url=cancel_url s1_label="Back" s1_icon="bi-arrow-left" s2_url=pw_url s2_label="Set password" s2_icon="bi-key" only %}
+<div class="card form-card"><div class="card-body">
+  <form method="post" novalidate autocomplete="off">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> {{ form.non_field_errors }}</div>{% endif %}
+    {% if form.instance.is_superuser %}<div class="mb-3"><span class="badge text-bg-danger"><i class="bi bi-shield-check"></i> Administrator</span> <span class="text-muted small">Administrator status can only be changed in /admin/.</span></div>{% endif %}
+    <p class="form-note"><span class="req">*</span> marks a required field.</p>
+    <div class="row g-3">
+      {% for field in form %}{% if field.name != 'groups' %}
+        <div class="col-md-6{% if field.errors %} has-error{% endif %}">
+          {% if field.widget_type == 'checkbox' %}
+            <div class="form-check mt-4">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+          {% else %}
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+            {{ field }}
+          {% endif %}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}{% endfor %}
+      <div class="col-12{% if form.groups.errors %} has-error{% endif %}">
+        <label class="form-label">{{ form.groups.label }}</label>
+        {% if form.groups.field.queryset.exists %}
+        <div class="row g-2">
+          {% for choice in form.groups %}
+          <div class="col-12 col-sm-6 col-lg-4"><div class="form-check">
+            <input class="form-check-input" type="checkbox" name="groups" value="{{ choice.data.value }}" id="{{ choice.data.attrs.id }}" {% if choice.data.selected %}checked{% endif %}>
+            <label class="form-check-label" for="{{ choice.data.attrs.id }}">{{ choice.data.label }}</label>
+          </div></div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="text-muted small">No groups yet. Create them on the Groups page.</div>{% endif %}
+        {% for error in form.groups.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+      </div>
+    </div>
+    <div class="form-foot">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save</button>
+      <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

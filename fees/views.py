@@ -679,7 +679,7 @@ def fee_defaulters_excel(request):
     data = [
         [
             i, r["student"].admission_no, r["student"].name, r["student"].father_name,
-            str(r["student"].school_class), r["student"].phone, r["fee_names"],
+            str(r["student"].school_class), r["student"].phones_text, r["fee_names"],
             r["amount"], r["paid"], r["balance"],
         ]
         for i, r in enumerate(rows, 1)
@@ -689,7 +689,7 @@ def fee_defaulters_excel(request):
                  sum((r["amount"] for r in rows), Decimal("0")),
                  sum((r["paid"] for r in rows), Decimal("0")),
                  sum((r["balance"] for r in rows), Decimal("0"))])
-    content = build_xlsx("Fee Defaulters", headers, data, [5, 14, 24, 24, 14, 16, 32, 13, 13, 13])
+    content = build_xlsx("Fee Defaulters", headers, data, [5, 14, 24, 24, 14, 34, 32, 13, 13, 13])
     response = HttpResponse(
         content,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

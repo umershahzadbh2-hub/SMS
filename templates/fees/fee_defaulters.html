@@ -54,7 +54,7 @@
       <td>{{ r.student.admission_no }}</td>
       <td><a href="{% url 'student_fees' r.student.pk %}">{{ r.student.name }}</a><div class="small text-muted">{{ r.student.father_name }}</div></td>
       <td>{{ r.student.school_class }}</td>
-      <td>{{ r.student.phone|default:"-" }}</td>
+      <td>{{ r.student.phones_text|default:"-" }}</td>
       <td>{{ r.fee_names }}</td>
       <td class="text-end">{{ r.amount|money }}</td>
       <td class="text-end">{{ r.paid|money }}</td>

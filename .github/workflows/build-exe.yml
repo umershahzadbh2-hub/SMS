@@ -55,6 +55,7 @@ jobs:
             --include-package=students `
             --include-package=fees `
             --include-package=exams `
+            --include-package=accounts `
             --include-package=config `
             --include-package-data=django `
             --include-data-dir=templates=templates `

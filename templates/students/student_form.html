@@ -42,7 +42,9 @@
   </div></div></div>
 
   <div class="card mb-3 sf-section"><div class="card-header"><i class="bi bi-telephone"></i>Contact</div><div class="card-body"><div class="row g-3">
-    {% include "partials/_field.html" with field=form.phone col="col-12" only %}
+    {% include "partials/_field.html" with field=form.phone col="col-12 col-md-4" only %}
+    {% include "partials/_field.html" with field=form.phone2 col="col-12 col-md-4" only %}
+    {% include "partials/_field.html" with field=form.phone3 col="col-12 col-md-4" only %}
     {% include "partials/_field.html" with field=form.address col="col-12" only %}
   </div></div></div>
 

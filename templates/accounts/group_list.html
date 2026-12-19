@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Groups{% endblock %}
+{% block content %}
+{% url 'group_create' as create_url %}
+{% include "partials/_page_header.html" with title="Groups (roles)" icon="bi-diagram-3" subtitle="A group decides what its users can see and do" primary_url=create_url primary_label="New group" primary_icon="bi-plus-lg" only %}
+
+{% if groups %}
+<div class="text-muted small mb-2">{{ groups|length }} group{{ groups|length|pluralize }}</div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Group</th><th>Users</th><th>Permissions</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for g in groups %}
+  <tr>
+    <td class="fw-semibold"><a href="{% url 'group_edit' g.pk %}" class="text-decoration-none"><i class="bi bi-person-badge"></i> {{ g.name }}</a></td>
+    <td>{% if g.user_count %}<a href="{% url 'user_list' %}?group={{ g.pk }}" class="text-decoration-none"><span class="badge text-bg-secondary">{{ g.user_count }}</span></a>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+    <td>{% if g.perm_count %}<span class="badge text-bg-primary">{{ g.perm_count }}</span>{% else %}<span class="text-muted">None</span>{% endif %}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'group_edit' g.pk %}" title="Edit" aria-label="Edit {{ g.name }}"><i class="bi bi-pencil"></i></a>
+      <a class="btn btn-sm btn-outline-danger" href="{% url 'group_delete' g.pk %}" title="Delete" aria-label="Delete {{ g.name }}"><i class="bi bi-trash"></i></a>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+<div class="card">{% include "partials/_empty_state.html" with icon="bi-diagram-3" message="No groups yet." button_url=create_url button_label="New group" button_icon="bi-plus-lg" only %}</div>
+{% endif %}
+{% endblock %}

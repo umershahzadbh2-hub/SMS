@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "partials/_page_header.html" with title=title icon="bi-diagram-3" s1_url=cancel_url s1_label="Back" s1_icon="bi-arrow-left" only %}
+<form method="post" novalidate autocomplete="off">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> {{ form.non_field_errors }}</div>{% endif %}
+  {% if form.permissions.errors %}<div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> {{ form.permissions.errors|join:" " }}</div>{% endif %}
+
+  <div class="card form-card mb-3"><div class="card-body">
+    <div class="row g-3"><div class="col-md-6{% if form.name.errors %} has-error{% endif %}">
+      <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }} <span class="req">*</span></label>
+      {{ form.name }}
+      {% for error in form.name.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>{% endfor %}
+    </div></div>
+  </div></div>
+
+  <h5 class="mb-2"><i class="bi bi-shield-lock"></i> Permissions</h5>
+  <p class="text-muted small">Tick what this group may do. <strong>View</strong> opens lists and details, <strong>Add</strong> creates, <strong>Change</strong> edits, <strong>Delete</strong> removes. Administrators always have every permission.</p>
+
+  {% for app in form.matrix %}
+  <div class="card mb-3" data-perm-app="{{ app.label }}">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <strong>{{ app.title }}</strong>
+      <span class="no-print">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-perm-all="{{ app.label }}"><i class="bi bi-check2-square"></i> Select all</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-perm-none="{{ app.label }}"><i class="bi bi-square"></i> Clear all</button>
+      </span>
+    </div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Model</th><th class="text-center">View</th><th class="text-center">Add</th><th class="text-center">Change</th><th class="text-center">Delete</th></tr></thead>
+      <tbody>
+      {% for row in app.rows %}
+      <tr>
+        <td class="fw-semibold">{{ row.name|capfirst }}</td>
+        {% for cell in row.cells %}
+        <td class="text-center">{% if cell %}<input class="form-check-input" type="checkbox" name="permissions" value="{{ cell.perm.pk }}" id="perm_{{ cell.perm.pk }}" aria-label="{{ cell.perm.name }}" {% if cell.checked %}checked{% endif %}>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      {% if app.special %}
+      <tr class="table-light">
+        <td class="fw-semibold"><i class="bi bi-stars"></i> Special</td>
+        <td colspan="4">
+          {% for item in app.special %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="permissions" value="{{ item.perm.pk }}" id="perm_{{ item.perm.pk }}" {% if item.checked %}checked{% endif %}><label class="form-check-label" for="perm_{{ item.perm.pk }}">{{ item.label }}</label></div>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endif %}
+      </tbody>
+    </table></div>
+  </div>
+  {% empty %}
+  <div class="alert alert-warning">No permissions found. Run <code>python manage.py migrate</code> first.</div>
+  {% endfor %}
+
+  <div class="form-foot">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save</button>
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // "Select all" / "Clear all" for one app's block of checkboxes.
+  document.querySelectorAll('[data-perm-all], [data-perm-none]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var app = btn.getAttribute('data-perm-all') || btn.getAttribute('data-perm-none');
+      var on = btn.hasAttribute('data-perm-all');
+      document.querySelectorAll('[data-perm-app="' + app + '"] input[type=checkbox]').forEach(function (box) { box.checked = on; });
+    });
+  });
+</script>
+{% endblock %}

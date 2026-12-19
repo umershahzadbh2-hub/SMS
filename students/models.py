@@ -19,6 +19,8 @@ class Student(models.Model):
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES)
     date_of_birth = models.DateField(null=True, blank=True)
     phone = models.CharField(max_length=20, blank=True)
+    phone2 = models.CharField("Phone number 2", max_length=20, blank=True)
+    phone3 = models.CharField("Phone number 3", max_length=20, blank=True)
     address = models.TextField(blank=True)
     photo = models.ImageField(upload_to="students/", blank=True)
     school_class = models.ForeignKey(
@@ -32,6 +34,15 @@ class Student(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.admission_no})"
+
+    @property
+    def phones(self):
+        """All filled phone numbers, in order (empty ones are skipped)."""
+        return [p for p in (self.phone, self.phone2, self.phone3) if p]
+
+    @property
+    def phones_text(self):
+        return " / ".join(self.phones)
 
     def save(self, *args, **kwargs):
         if not self.admission_no:
